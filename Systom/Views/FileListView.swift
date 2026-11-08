@@ -267,10 +267,9 @@ private struct FileListKeyMonitor: NSViewRepresentable {
             guard monitor == nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 guard let self, self.window?.isKeyWindow == true else { return event }
-                // Let text editing / preview selection handle clipboard shortcuts.
-                if self.window?.firstResponder is NSTextView
-                    || self.window?.firstResponder is NSTextField
-                    || self.window?.firstResponder is NSText {
+                // Let location bar / preview / any text first-responder handle clipboard keys.
+                // (Menu shortcuts also route through EditCommandBridge for the same case.)
+                if EditCommandBridge.isTextInput(self.window?.firstResponder) {
                     return event
                 }
 
@@ -286,19 +285,8 @@ private struct FileListKeyMonitor: NSViewRepresentable {
                     return nil
                 }
 
-                guard mods.contains(.command) else { return event }
-                switch event.charactersIgnoringModifiers {
-                case "c":
-                    self.onCopy?(); return nil
-                case "x":
-                    self.onCut?(); return nil
-                case "v":
-                    self.onPaste?(); return nil
-                case "a":
-                    self.onSelectAll?(); return nil
-                default:
-                    return event
-                }
+                // Clipboard shortcuts (⌘C/X/V/A) are owned by Edit menu → EditCommandBridge.
+                return event
             }
         }
 

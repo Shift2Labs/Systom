@@ -12,7 +12,7 @@ SWIFTC_OUT="${ROOT}/build/swiftc-app"
 STAGING="${ROOT}/build/dmg-staging"
 DIST="${ROOT}/dist"
 APP_NAME="Systom.app"
-VERSION="${MARKETING_VERSION:-0.1.0}"
+VERSION="${MARKETING_VERSION:-1.0.1}"
 BUNDLE_ID="com.systom.app"
 APP_PATH=""
 

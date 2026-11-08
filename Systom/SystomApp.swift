@@ -21,17 +21,16 @@ struct SystomApp: App {
             CommandGroup(replacing: .newItem) {}
 
             CommandGroup(replacing: .pasteboard) {
+                // Keep Cut/Copy/Paste/Select All enabled so ⌘C/⌘V reach text fields and
+                // the preview even when no files are selected. Actions decide file vs text.
                 Button("Cut") { editCommands.cut() }
                     .keyboardShortcut("x", modifiers: .command)
-                    .disabled(!editCommands.canCut)
 
                 Button("Copy") { editCommands.copy() }
                     .keyboardShortcut("c", modifiers: .command)
-                    .disabled(!editCommands.canCopy)
 
                 Button("Paste") { editCommands.paste() }
                     .keyboardShortcut("v", modifiers: .command)
-                    .disabled(!editCommands.canPaste)
 
                 Button("Delete") { editCommands.delete() }
                     .keyboardShortcut(.delete, modifiers: .command)
@@ -41,7 +40,6 @@ struct SystomApp: App {
 
                 Button("Select All") { editCommands.selectAll() }
                     .keyboardShortcut("a", modifiers: .command)
-                    .disabled(!editCommands.canSelectAll)
             }
 
             CommandMenu("Go") {
