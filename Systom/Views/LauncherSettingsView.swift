@@ -28,7 +28,7 @@ struct LauncherSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         if editingID == launcher.id {
                             TextField("Title", text: $editTitle)
-                            TextField("Command ({path} = folder)", text: $editCommand)
+                            TextField("Command ({path} = file or folder)", text: $editCommand)
                                 .font(.system(.body, design: .monospaced))
                             HStack {
                                 Button("Save") {
@@ -76,7 +76,7 @@ struct LauncherSettingsView: View {
                 Text("Add launcher")
                     .font(.headline)
                 TextField("Title", text: $newTitle)
-                TextField("Command — use {path} for the folder", text: $newCommand)
+                TextField("Command — use {path} for the file or folder", text: $newCommand)
                     .font(.system(.body, design: .monospaced))
 
                 HStack {

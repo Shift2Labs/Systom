@@ -39,15 +39,24 @@ final class LauncherStore: ObservableObject {
         launchers.removeAll { $0.id == id }
     }
 
-    func run(_ launcher: Launcher, at directory: URL) {
+    /// Runs the launcher with `{path}` set to `target` (file or directory).
+    func run(_ launcher: Launcher, at target: URL) {
         lastError = nil
-        let path = directory.path
+        let path = target.path
         let command = launcher.resolvedCommand(for: path)
+
+        var isDir: ObjCBool = false
+        let cwd: URL
+        if FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir), isDir.boolValue {
+            cwd = target
+        } else {
+            cwd = target.deletingLastPathComponent()
+        }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
         process.arguments = ["-lc", command]
-        process.currentDirectoryURL = directory
+        process.currentDirectoryURL = cwd
         process.standardOutput = FileHandle.nullDevice
         let errorPipe = Pipe()
         process.standardError = errorPipe

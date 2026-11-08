@@ -48,7 +48,7 @@ struct NewFolderSheet: View {
         .padding(20)
         .frame(width: 420)
         .onAppear {
-            name = FileOps.uniqueUntitledName(in: navigation.currentURL)
+            name = FileOps.uniqueUntitledFolderName(in: navigation.currentURL)
             errorText = nil
         }
     }

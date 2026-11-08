@@ -16,11 +16,16 @@ A simple, developer-oriented Finder alternative for macOS. Fast directory browsi
 Or from the terminal:
 
 ```bash
-xcodebuild -scheme Systom -configuration Debug -derivedDataPath build/DerivedData build
-open build/DerivedData/Build/Products/Debug/Systom.app
+./scripts/check.sh          # typecheck + workflow pin guard
+./scripts/build.sh Debug    # build Systom.app (xcodebuild, swiftc fallback)
+open "$(cat build/last-app-path.txt)"
+
+./scripts/package-dmg.sh    # Release DMG → dist/
 ```
 
 App Sandbox is **disabled** so Systom can browse the filesystem like a real Finder substitute.
+
+> Systom is a native Swift app (no `package.json`). `scripts/check.sh` is the local/CI audit gate — not `npm audit`.
 
 ## Features
 

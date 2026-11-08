@@ -6,7 +6,7 @@ struct DirectoryTreeView: View {
     let rootURL: URL
 
     var body: some View {
-        List(selection: $navigation.selectedURLs) {
+        List {
             TreeNodeRow(
                 url: rootURL,
                 name: rootLabel(rootURL),
@@ -53,6 +53,10 @@ private struct TreeNodeRow: View {
         name.hasPrefix(".")
     }
 
+    private var isCurrent: Bool {
+        navigation.currentURL.standardizedFileURL == url.standardizedFileURL
+    }
+
     private var children: [FileNode] {
         store.children(of: url, hideHidden: navigation.hideHidden).filter(\.isDirectory)
     }
@@ -67,29 +71,31 @@ private struct TreeNodeRow: View {
                     navigation: navigation,
                     depth: depth + 1
                 )
-                .tag(child.url)
             }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "folder.fill")
-                    .foregroundStyle(.secondary)
-                    .font(.system(size: 11))
-                Text(name)
-                    .font(.system(size: 12))
-                    .foregroundStyle(isHidden ? .secondary : .primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(count: 2) {
+            Button {
                 navigation.navigate(to: url)
-            }
-            .onTapGesture(count: 1) {
-                navigation.selectedURLs = [url]
-                if navigation.currentURL != url {
-                    navigation.navigate(to: url)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "folder.fill")
+                        .foregroundStyle(.secondary)
+                        .font(.system(size: 11))
+                    Text(name)
+                        .font(.system(size: 12))
+                        .foregroundStyle(isHidden ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
                 }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(.vertical, 2)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(isCurrent ? Color.accentColor.opacity(0.18) : Color.clear)
+            )
         }
         .onChange(of: isExpanded) { _, expanded in
             if expanded {
@@ -97,14 +103,12 @@ private struct TreeNodeRow: View {
             }
         }
         .onAppear {
-            if navigation.currentURL.path.hasPrefix(url.path) && url.path != "/" {
-                // Keep ancestors of current path expanded when possible
-                if navigation.currentURL != url {
-                    isExpanded = true
-                    store.loadChildren(of: url)
-                }
-            }
             if depth == 0 {
+                isExpanded = true
+                store.loadChildren(of: url)
+            } else if url.path != "/",
+                      navigation.currentURL.path.hasPrefix(url.path),
+                      navigation.currentURL != url {
                 isExpanded = true
                 store.loadChildren(of: url)
             }

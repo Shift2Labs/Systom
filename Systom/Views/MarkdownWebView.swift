@@ -1,0 +1,64 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+/// Renders Markdown as HTML in WKWebView with a dark, readable stylesheet.
+struct MarkdownWebView: NSViewRepresentable {
+    var markdown: String
+    var title: String
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.suppressesIncrementalRendering = true
+
+        let webView = WKWebView(frame: .zero, configuration: config)
+        webView.setValue(false, forKey: "drawsBackground")
+        webView.navigationDelegate = context.coordinator
+        #if DEBUG
+        if #available(macOS 13.3, *) {
+            webView.isInspectable = true
+        }
+        #endif
+        context.coordinator.webView = webView
+        load(into: webView)
+        return webView
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        context.coordinator.webView = webView
+        let fingerprint = "\(title.hashValue)-\(markdown.hashValue)"
+        guard context.coordinator.lastFingerprint != fingerprint else { return }
+        context.coordinator.lastFingerprint = fingerprint
+        load(into: webView)
+    }
+
+    private func load(into webView: WKWebView) {
+        let body = MarkdownHTML.convert(markdown)
+        let html = MarkdownHTML.document(bodyHTML: body, title: title)
+        webView.loadHTMLString(html, baseURL: nil)
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        weak var webView: WKWebView?
+        var lastFingerprint: String?
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            // Allow initial HTML load; open external links in the browser.
+            if navigationAction.navigationType == .linkActivated,
+               let url = navigationAction.request.url {
+                NSWorkspace.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+            decisionHandler(.allow)
+        }
+    }
+}

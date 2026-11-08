@@ -52,6 +52,8 @@ build_with_swiftc() {
     -whole-module-optimization \
     -target "${arch}-apple-macos14.0" \
     -sdk "$sdk" \
+    -framework WebKit \
+    -framework AppKit \
     -o "${macos_dir}/Systom" \
     "${ROOT}/Systom/SystomApp.swift" \
     "${ROOT}"/Systom/Models/*.swift \
@@ -71,6 +73,10 @@ build_with_swiftc() {
 	<string>${BUNDLE_ID}</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleName</key>
 	<string>Systom</string>
 	<key>CFBundlePackageType</key>
@@ -92,6 +98,9 @@ build_with_swiftc() {
 EOF
 
   printf 'APPL????' > "${app}/Contents/PkgInfo"
+  if [[ -f "${ROOT}/Systom/Resources/AppIcon.icns" ]]; then
+    cp "${ROOT}/Systom/Resources/AppIcon.icns" "${resources_dir}/AppIcon.icns"
+  fi
   APP_PATH="$app"
 }
 

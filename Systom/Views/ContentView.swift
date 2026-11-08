@@ -1,12 +1,19 @@
+import AppKit
 import SwiftUI
 
 struct ContentView: View {
     @StateObject private var navigation = NavigationState()
     @StateObject private var store = DirectoryStore()
     @StateObject private var launchers = LauncherStore()
+    @StateObject private var clipboard = ClipboardStore()
+    @StateObject private var preferences = AppPreferences.shared
 
     @State private var showNewFolder = false
+    @State private var showNewFile = false
     @State private var showLauncherSettings = false
+    @State private var showSettings = false
+    @State private var fileOpError: String?
+    @State private var pathCopiedFlash = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     private var treeRoot: URL {
@@ -21,6 +28,8 @@ struct ContentView: View {
             DirectoryTreeView(store: store, navigation: navigation, rootURL: treeRoot)
                 .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 360)
         } detail: {
+            // Status bar lives in this VStack (not safeAreaInset) so the AppKit
+            // file table is laid out above it and can scroll the last rows into view.
             VStack(spacing: 0) {
                 LocationBar(navigation: navigation) {
                     store.loadChildren(of: navigation.currentURL)
@@ -30,7 +39,19 @@ struct ContentView: View {
 
                 Divider()
 
-                FileListView(store: store, navigation: navigation)
+                FileListView(
+                    store: store,
+                    navigation: navigation,
+                    clipboard: clipboard,
+                    launchers: launchers,
+                    preferences: preferences,
+                    onNewFile: { showNewFile = true },
+                    onNewFolder: { showNewFolder = true },
+                    onError: { fileOpError = $0 }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                statusBar
             }
             .background(Color(nsColor: .windowBackgroundColor))
         }
@@ -63,6 +84,14 @@ struct ContentView: View {
 
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
+                    showNewFile = true
+                } label: {
+                    Label("New File", systemImage: "doc.badge.plus")
+                }
+                .help("New File")
+                .keyboardShortcut("n", modifiers: [.command])
+
+                Button {
                     showNewFolder = true
                 } label: {
                     Label("New Folder", systemImage: "folder.badge.plus")
@@ -86,6 +115,12 @@ struct ContentView: View {
                 .toggleStyle(.button)
                 .help(navigation.hideHidden ? "Show hidden files" : "Hide hidden files")
 
+                Toggle(isOn: $preferences.showPreviewPanel) {
+                    Label("Preview", systemImage: "sidebar.right")
+                }
+                .toggleStyle(.button)
+                .help("Show or hide the preview panel")
+
                 Menu {
                     ForEach(launchers.launchers) { launcher in
                         Button(launcher.title) {
@@ -99,17 +134,27 @@ struct ContentView: View {
                 } label: {
                     Label("Open Here", systemImage: "hammer")
                 }
-                .help("Open Here")
+                .help("Open Here (directory)")
+
+                Button {
+                    showSettings = true
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                .help("Settings")
             }
-        }
-        .safeAreaInset(edge: .bottom) {
-            statusBar
         }
         .sheet(isPresented: $showNewFolder) {
             NewFolderSheet(navigation: navigation, store: store, isPresented: $showNewFolder)
         }
+        .sheet(isPresented: $showNewFile) {
+            NewFileSheet(navigation: navigation, store: store, isPresented: $showNewFile)
+        }
         .sheet(isPresented: $showLauncherSettings) {
             LauncherSettingsView(store: launchers)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView(preferences: preferences)
         }
         .alert(
             "Launcher error",
@@ -122,6 +167,17 @@ struct ContentView: View {
         } message: {
             Text(launchers.lastError ?? "")
         }
+        .alert(
+            "File operation failed",
+            isPresented: Binding(
+                get: { fileOpError != nil },
+                set: { if !$0 { fileOpError = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { fileOpError = nil }
+        } message: {
+            Text(fileOpError ?? "")
+        }
         .onAppear {
             store.loadChildren(of: navigation.currentURL)
             store.loadChildren(of: treeRoot)
@@ -132,6 +188,24 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .systomToggleHidden)) { _ in
             navigation.hideHidden.toggle()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomTogglePreview)) { _ in
+            preferences.showPreviewPanel.toggle()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .systomOpenSettings)) { _ in
+            showSettings = true
+        }
+    }
+
+    private var statusPath: String {
+        if navigation.selectedURLs.count == 1, let url = navigation.selectedURLs.first {
+            return url.path
+        }
+        if navigation.selectedURLs.count > 1 {
+            // Prefer a stable representative path when multi-selecting.
+            return navigation.selectedURLs.sorted { $0.path < $1.path }.first?.path
+                ?? navigation.currentURL.path
+        }
+        return navigation.currentURL.path
     }
 
     private var statusBar: some View {
@@ -146,16 +220,44 @@ struct ContentView: View {
                 Text("·")
                 Text("\(navigation.selectedURLs.count) selected")
             }
+            if clipboard.mode == .cut, !clipboard.urls.isEmpty {
+                Text("·")
+                Text("Cut \(clipboard.urls.count)")
+                    .foregroundStyle(.orange)
+            } else if clipboard.mode == .copy, !clipboard.urls.isEmpty {
+                Text("·")
+                Text("Copied \(clipboard.urls.count)")
+                    .foregroundStyle(.secondary)
+            }
+            if pathCopiedFlash {
+                Text("·")
+                Text("Path copied")
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             if store.isLoading(navigation.currentURL) {
                 ProgressView()
                     .controlSize(.small)
             }
-            Text(navigation.currentURL.path)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            Button {
+                let path = statusPath
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(path, forType: .string)
+                pathCopiedFlash = true
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    pathCopiedFlash = false
+                }
+            } label: {
+                Text(statusPath)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Copy path")
         }
         .font(.system(size: 11))
         .padding(.horizontal, 12)
