@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var preferences: AppPreferences
+    @ObservedObject private var formatters = FormatterStore.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -37,6 +38,73 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section {
+                    ForEach(Array(formatters.formatters.enumerated()), id: \.element.id) { index, formatter in
+                        FormatterEditorRow(
+                            formatter: formatterBinding(for: formatter.id),
+                            canMoveUp: index > 0,
+                            canMoveDown: index < formatters.formatters.count - 1,
+                            onMoveUp: { formatters.move(id: formatter.id, direction: -1) },
+                            onMoveDown: { formatters.move(id: formatter.id, direction: 1) },
+                            onDelete: { formatters.remove(id: formatter.id) }
+                        )
+                    }
+
+                    HStack {
+                        Button("Add Formatter") {
+                            formatters.add(ContentFormatter.makeNodeJSONExample())
+                        }
+                        Button("Add Empty Command") {
+                            formatters.add(
+                                ContentFormatter(
+                                    name: "Custom",
+                                    kind: .command,
+                                    command: "cat",
+                                    syntax: nil,
+                                    matchPatterns: []
+                                )
+                            )
+                        }
+                    }
+                } header: {
+                    Text("Formatters")
+                } footer: {
+                    Text("Built-ins ship with Systom. Command formatters read file contents on stdin and must print the formatted result on stdout. Use {path} for the file path. Match patterns (one regex per line) associate the formatter with file types.")
+                        .font(.caption)
+                }
+
+                Section {
+                    if preferences.previewFileRules.isEmpty {
+                        Text("No override rules. Formatter match patterns and built-in extensions still apply.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(Array(preferences.previewFileRules.enumerated()), id: \.element.id) { index, rule in
+                            PreviewFileRuleRow(
+                                rule: ruleBinding(for: rule.id),
+                                formatters: formatters.formatters,
+                                canMoveUp: index > 0,
+                                canMoveDown: index < preferences.previewFileRules.count - 1,
+                                onMoveUp: { preferences.movePreviewFileRule(id: rule.id, direction: -1) },
+                                onMoveDown: { preferences.movePreviewFileRule(id: rule.id, direction: 1) },
+                                onDelete: { preferences.removePreviewFileRule(id: rule.id) }
+                            )
+                        }
+                    }
+
+                    Button("Add Rule") {
+                        preferences.addPreviewFileRule(
+                            pattern: #"(?i)\.example$"#,
+                            treatment: .formatter,
+                            formatterID: ContentFormatter.jsonID
+                        )
+                    }
+                } header: {
+                    Text("Preview file rules")
+                } footer: {
+                    Text("Optional overrides. First enabled rule wins, then formatter match patterns, then built-ins.")
+                        .font(.caption)
+                }
+
                 Section("Moving files") {
                     Toggle("Confirm before move (drag & drop)", isOn: $preferences.confirmBeforeMove)
                     Text("When off, dropping files onto a folder moves them immediately.")
@@ -47,6 +115,211 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .padding(.bottom, 8)
         }
-        .frame(width: 460, height: 400)
+        .frame(minWidth: 640, minHeight: 640)
+        .frame(width: 680, height: 720)
+    }
+
+    private func formatterBinding(for id: UUID) -> Binding<ContentFormatter> {
+        Binding(
+            get: {
+                formatters.formatter(id: id)
+                    ?? ContentFormatter(id: id, name: "Missing", kind: .command)
+            },
+            set: { formatters.update($0) }
+        )
+    }
+
+    private func ruleBinding(for id: UUID) -> Binding<PreviewFileRule> {
+        Binding(
+            get: {
+                preferences.previewFileRules.first(where: { $0.id == id })
+                    ?? PreviewFileRule(id: id, pattern: "", treatment: .text, enabled: false)
+            },
+            set: { preferences.updatePreviewFileRule($0) }
+        )
+    }
+}
+
+private struct FormatterEditorRow: View {
+    @Binding var formatter: ContentFormatter
+    var canMoveUp: Bool
+    var canMoveDown: Bool
+    var onMoveUp: () -> Void
+    var onMoveDown: () -> Void
+    var onDelete: () -> Void
+
+    @State private var patternsText: String = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                TextField("Name", text: $formatter.name)
+                    .textFieldStyle(.roundedBorder)
+
+                if formatter.isBuiltin {
+                    Text("Built-in")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(.quaternary, in: Capsule())
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: onMoveUp) {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canMoveUp)
+
+                Button(action: onMoveDown) {
+                    Image(systemName: "chevron.down")
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canMoveDown)
+
+                if !formatter.isBuiltin {
+                    Button(role: .destructive, action: onDelete) {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+
+            if !formatter.isBuiltin {
+                Picker("Engine", selection: $formatter.kind) {
+                    ForEach(FormatterKind.allCases.filter { !$0.isBuiltinEngine || formatter.kind == $0 }) { kind in
+                        Text(kind.title).tag(kind)
+                    }
+                }
+            } else {
+                Text(formatter.kind.title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if formatter.kind == .command {
+                Text("Command")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextEditor(text: $formatter.command)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(minHeight: 64, maxHeight: 120)
+                    .border(Color.secondary.opacity(0.25))
+            }
+
+            Picker("Syntax coloring", selection: syntaxBinding) {
+                Text("None").tag(Optional<PreviewFormatKind>.none)
+                ForEach(PreviewFormatKind.allCases) { kind in
+                    Text(kind.title).tag(Optional(kind))
+                }
+            }
+
+            Text("Match patterns (one regex per line)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextEditor(text: $patternsText)
+                .font(.system(.body, design: .monospaced))
+                .frame(minHeight: 44, maxHeight: 80)
+                .border(Color.secondary.opacity(0.25))
+                .onChange(of: patternsText) { _, newValue in
+                    let parsed = newValue
+                        .split(whereSeparator: \.isNewline)
+                        .map { $0.trimmingCharacters(in: .whitespaces) }
+                        .filter { !$0.isEmpty }
+                    if parsed != formatter.matchPatterns {
+                        formatter.matchPatterns = parsed
+                    }
+                }
+        }
+        .padding(.vertical, 6)
+        .onAppear {
+            patternsText = formatter.matchPatterns.joined(separator: "\n")
+        }
+        .onChange(of: formatter.id) { _, _ in
+            patternsText = formatter.matchPatterns.joined(separator: "\n")
+        }
+    }
+
+    private var syntaxBinding: Binding<PreviewFormatKind?> {
+        Binding(
+            get: { formatter.syntax },
+            set: { formatter.syntax = $0 }
+        )
+    }
+}
+
+private struct PreviewFileRuleRow: View {
+    @Binding var rule: PreviewFileRule
+    var formatters: [ContentFormatter]
+    var canMoveUp: Bool
+    var canMoveDown: Bool
+    var onMoveUp: () -> Void
+    var onMoveDown: () -> Void
+    var onDelete: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Toggle("Enabled", isOn: $rule.enabled)
+                    .labelsHidden()
+                    .help(rule.enabled ? "Rule enabled" : "Rule disabled")
+
+                TextField("Regex pattern", text: $rule.pattern)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(.body, design: .monospaced))
+
+                Button(action: onMoveUp) {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canMoveUp)
+
+                Button(action: onMoveDown) {
+                    Image(systemName: "chevron.down")
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canMoveDown)
+
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+            }
+
+            Picker("Treat as", selection: $rule.treatment) {
+                ForEach(PreviewTreatment.allCases) { treatment in
+                    Text(treatment.title).tag(treatment)
+                }
+            }
+
+            if rule.treatment == .formatter {
+                Picker("Formatter", selection: formatterIDBinding) {
+                    Text("Select formatter").tag(Optional<UUID>.none)
+                    ForEach(formatters) { formatter in
+                        Text(formatter.name).tag(Optional(formatter.id))
+                    }
+                }
+            }
+
+            if rule.pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("Enter a regular expression.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if !rule.isValidPattern {
+                Text("Invalid regular expression.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var formatterIDBinding: Binding<UUID?> {
+        Binding(
+            get: { rule.formatterID },
+            set: { rule.formatterID = $0 }
+        )
     }
 }

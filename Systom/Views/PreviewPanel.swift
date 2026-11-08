@@ -4,12 +4,15 @@ import SwiftUI
 struct PreviewPanel: View {
     let url: URL?
     @Environment(\.appTheme) private var appTheme
+    @ObservedObject private var preferences = AppPreferences.shared
+    @ObservedObject private var formatters = FormatterStore.shared
 
     @State private var rawContent: String?
     @State private var displayContent: String?
     @State private var isMarkdown = false
     @State private var showRenderedMarkdown = true
-    @State private var formatKind: PreviewFormatKind?
+    @State private var activeFormatter: ContentFormatter?
+    @State private var isFormatting = false
     @State private var errorText: String?
     @State private var isDirectory = false
     @State private var statusMessage: String?
@@ -25,6 +28,12 @@ struct PreviewPanel: View {
         .background(Color(nsColor: .textBackgroundColor))
         .onChange(of: url) { _, newValue in
             load(newValue)
+        }
+        .onChange(of: preferences.previewFileRules) { _, _ in
+            load(url)
+        }
+        .onChange(of: formatters.formatters) { _, _ in
+            load(url)
         }
         .onAppear {
             load(url)
@@ -63,11 +72,19 @@ struct PreviewPanel: View {
                 .help("Toggle rendered Markdown vs raw source")
             }
 
-            if formatKind != nil, rawContent != nil {
-                Button("Format") {
+            if activeFormatter != nil, rawContent != nil {
+                Button {
                     formatDisplay()
+                } label: {
+                    if isFormatting {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text("Format")
+                    }
                 }
-                .help("Pretty-print this file")
+                .disabled(isFormatting)
+                .help(activeFormatter.map { "Format with \($0.name)" } ?? "Format")
             }
 
             if displayContent != nil || rawContent != nil {
@@ -106,10 +123,12 @@ struct PreviewPanel: View {
             if isMarkdown && showRenderedMarkdown {
                 MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
             } else {
+                let plain = displayContent ?? rawContent
                 PreviewTextView(
-                    text: displayContent ?? rawContent,
+                    text: plain,
                     isMonospaced: true,
-                    attributed: nil
+                    attributed: highlightedContent(for: plain),
+                    revision: "\(appTheme.id)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")"
                 )
             }
         } else {
@@ -117,15 +136,31 @@ struct PreviewPanel: View {
         }
     }
 
+    private func highlightedContent(for text: String) -> NSAttributedString? {
+        guard let syntax = activeFormatter?.syntax else { return nil }
+        return PreviewSyntaxHighlighting.highlight(text, as: syntax, theme: appTheme)
+    }
+
     private func formatDisplay() {
-        guard let kind = formatKind, let source = displayContent ?? rawContent else { return }
-        do {
-            let formatted = try PreviewFormatting.format(source, as: kind)
-            displayContent = formatted
-            // Keep raw as original file bytes for "revert" feel on reload; display shows formatted.
-            flashStatus("Formatted")
-        } catch {
-            flashStatus(error.localizedDescription)
+        guard let formatter = activeFormatter,
+              let source = displayContent ?? rawContent,
+              !isFormatting else { return }
+        isFormatting = true
+        flashStatus("Formatting…")
+        let fileURL = url
+        Task { @MainActor in
+            defer { isFormatting = false }
+            do {
+                let formatted = try await FormatterRunner.format(
+                    source,
+                    using: formatter,
+                    fileURL: fileURL
+                )
+                displayContent = formatted
+                flashStatus("Formatted · \(formatter.name)")
+            } catch {
+                flashStatus(error.localizedDescription)
+            }
         }
     }
 
@@ -159,7 +194,8 @@ struct PreviewPanel: View {
         displayContent = nil
         errorText = nil
         isMarkdown = false
-        formatKind = nil
+        activeFormatter = nil
+        isFormatting = false
         isDirectory = false
         statusMessage = nil
         showRenderedMarkdown = true
@@ -176,13 +212,18 @@ struct PreviewPanel: View {
             return
         }
 
-        guard Self.isPreviewableText(url) else {
+        let classification = PreviewClassification.classify(
+            url: url,
+            rules: preferences.previewFileRules,
+            formatters: formatters.formatters
+        )
+        guard classification.isPreviewable else {
             errorText = "No text preview for this file type."
             return
         }
 
-        isMarkdown = Self.isMarkdown(url)
-        formatKind = PreviewFormatKind.detect(from: url)
+        isMarkdown = classification.isMarkdown
+        activeFormatter = classification.activeFormatter
 
         Task.detached(priority: .userInitiated) {
             let result: Result<String, Error>
@@ -219,31 +260,5 @@ struct PreviewPanel: View {
                 }
             }
         }
-    }
-
-    static func isMarkdown(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        return ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mdx"
-    }
-
-    static func isPreviewableText(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        if isMarkdown(url) { return true }
-        let textExts: Set<String> = [
-            "txt", "text", "log", "csv", "tsv", "json", "jsonc", "yaml", "yml", "toml", "xml", "html", "htm",
-            "css", "scss", "less", "js", "jsx", "ts", "tsx", "mjs", "cjs", "swift", "m", "mm", "h", "hpp", "c", "cc", "cpp",
-            "py", "rb", "go", "rs", "java", "kt", "kts", "sh", "bash", "zsh", "fish", "ps1", "cmd", "bat",
-            "sql", "graphql", "env", "ini", "cfg", "conf", "plist", "gitignore", "dockerignore", "editorconfig",
-            "gradle", "properties", "rmd", "tex", "bib", "svg", "vue", "svelte", "php", "lua", "r", "pl",
-            "makefile", "cmake", "dockerfile", "npmrc", "eslintrc", "prettierrc", "xhtml",
-        ]
-        if textExts.contains(ext) { return true }
-        let name = url.lastPathComponent.lowercased()
-        let named: Set<String> = [
-            "makefile", "dockerfile", "jenkinsfile", "procfile", "gemfile", "rakefile", "podfile",
-            "license", "licence", "readme", "changelog", "authors",
-        ]
-        if named.contains(name) { return true }
-        return ext.isEmpty
     }
 }

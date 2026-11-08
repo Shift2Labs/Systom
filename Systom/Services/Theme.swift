@@ -34,6 +34,46 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Syntax colors for structured-file preview highlighting.
+/// Hex strings keep themes serializable / customizable later.
+struct SyntaxPalette: Equatable, Hashable {
+    let text: String
+    let keyword: String
+    let string: String
+    let number: String
+    let comment: String
+    let punctuation: String
+    let key: String
+    let tag: String
+    let attribute: String
+
+    func nsColor(_ hex: String) -> NSColor {
+        Self.color(from: hex)
+    }
+
+    var textColor: NSColor { nsColor(text) }
+    var keywordColor: NSColor { nsColor(keyword) }
+    var stringColor: NSColor { nsColor(string) }
+    var numberColor: NSColor { nsColor(number) }
+    var commentColor: NSColor { nsColor(comment) }
+    var punctuationColor: NSColor { nsColor(punctuation) }
+    var keyColor: NSColor { nsColor(key) }
+    var tagColor: NSColor { nsColor(tag) }
+    var attributeColor: NSColor { nsColor(attribute) }
+
+    static func color(from hex: String) -> NSColor {
+        var value = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.hasPrefix("#") { value.removeFirst() }
+        guard value.count == 6, let int = UInt32(value, radix: 16) else {
+            return .labelColor
+        }
+        let r = CGFloat((int >> 16) & 0xFF) / 255
+        let g = CGFloat((int >> 8) & 0xFF) / 255
+        let b = CGFloat(int & 0xFF) / 255
+        return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+    }
+}
+
 /// Semantic color tokens for Systom chrome and Markdown preview.
 struct AppTheme: Identifiable, Equatable, Hashable {
     let id: String
@@ -48,6 +88,7 @@ struct AppTheme: Identifiable, Equatable, Hashable {
     let codeBackground: String
     let link: String
     let quote: String
+    let syntax: SyntaxPalette
 
     var colorScheme: ColorScheme { isDark ? .dark : .light }
 }
@@ -63,7 +104,18 @@ enum ThemeCatalog {
         border: "#d2d2d7",
         codeBackground: "#f5f5f7",
         link: "#0066cc",
-        quote: "#6e6e73"
+        quote: "#6e6e73",
+        syntax: SyntaxPalette(
+            text: "#1d1d1f",
+            keyword: "#9b2393",
+            string: "#c41a16",
+            number: "#1c00cf",
+            comment: "#5d6c79",
+            punctuation: "#6e6e73",
+            key: "#0b4f79",
+            tag: "#02638c",
+            attribute: "#815f03"
+        )
     )
 
     static let dark = AppTheme(
@@ -76,7 +128,18 @@ enum ThemeCatalog {
         border: "#3a3a3a",
         codeBackground: "#2a2a2a",
         link: "#6cb6ff",
-        quote: "#8b949e"
+        quote: "#8b949e",
+        syntax: SyntaxPalette(
+            text: "#e8e8e8",
+            keyword: "#ff7ab2",
+            string: "#fc6a5d",
+            number: "#d0bf69",
+            comment: "#7f8c98",
+            punctuation: "#a9b1bc",
+            key: "#67b7a4",
+            tag: "#5dd8ff",
+            attribute: "#d0a8ff"
+        )
     )
 
     static let all: [AppTheme] = [light, dark]

@@ -1,9 +1,19 @@
 import Foundation
 
-enum PreviewFormatKind {
+enum PreviewFormatKind: String, CaseIterable, Identifiable, Codable {
     case json
     case xml
     case yaml
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .json: return "JSON"
+        case .xml: return "XML"
+        case .yaml: return "YAML"
+        }
+    }
 
     static func detect(from url: URL) -> PreviewFormatKind? {
         switch url.pathExtension.lowercased() {

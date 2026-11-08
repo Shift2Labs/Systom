@@ -5,7 +5,10 @@ import SwiftUI
 struct PreviewTextView: NSViewRepresentable {
     var text: String
     var isMonospaced: Bool
-    var attributed: AttributedString?
+    /// Optional rich text (syntax highlight). When set, replaces plain `text` rendering.
+    var attributed: NSAttributedString?
+    /// Changes when theme / highlight should refresh even if the plain string matches.
+    var revision: String = ""
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -45,29 +48,29 @@ struct PreviewTextView: NSViewRepresentable {
         scroll.documentView = textView
         context.coordinator.textView = textView
         apply(to: textView)
+        context.coordinator.lastRevision = contentKey
         return scroll
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = context.coordinator.textView else { return }
-        // Avoid resetting selection when text unchanged.
-        let newPlain = text
-        let oldPlain = textView.string
-        if let attributed {
-            let ns = NSAttributedString(attributed)
-            if textView.attributedString().string != ns.string {
-                textView.textStorage?.setAttributedString(ns)
-            }
-        } else if oldPlain != newPlain {
-            apply(to: textView)
-        } else {
-            applyFontOnly(to: textView)
+        let key = contentKey
+        guard context.coordinator.lastRevision != key else { return }
+        context.coordinator.lastRevision = key
+        let selected = textView.selectedRanges
+        apply(to: textView)
+        if selected.count > 0 {
+            textView.selectedRanges = selected
         }
+    }
+
+    private var contentKey: String {
+        "\(revision)|\(attributed?.length ?? -1)|\(text.hashValue)"
     }
 
     private func apply(to textView: NSTextView) {
         if let attributed {
-            textView.textStorage?.setAttributedString(NSAttributedString(attributed))
+            textView.textStorage?.setAttributedString(attributed)
         } else {
             textView.string = text
             applyFontOnly(to: textView)
@@ -88,5 +91,6 @@ struct PreviewTextView: NSViewRepresentable {
 
     final class Coordinator {
         weak var textView: NSTextView?
+        var lastRevision: String?
     }
 }

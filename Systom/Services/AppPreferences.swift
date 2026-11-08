@@ -28,6 +28,11 @@ final class AppPreferences: ObservableObject {
         }
     }
 
+    /// Regex rules that enlist files for text preview and optional format/colorization.
+    @Published var previewFileRules: [PreviewFileRule] {
+        didSet { savePreviewFileRules() }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -36,6 +41,7 @@ final class AppPreferences: ObservableObject {
         static let sortColumn = "systom.sortColumn"
         static let sortAscending = "systom.sortAscending"
         static let appearanceMode = "systom.appearanceMode"
+        static let previewFileRules = "systom.previewFileRules"
     }
 
     enum SortColumn: String, CaseIterable, Identifiable {
@@ -70,6 +76,7 @@ final class AppPreferences: ObservableObject {
         } else {
             appearanceMode = .system
         }
+        previewFileRules = Self.loadPreviewFileRules(from: defaults)
         AppearanceApplier.apply(appearanceMode)
     }
 
@@ -80,6 +87,50 @@ final class AppPreferences: ObservableObject {
             sortColumn = column
             sortAscending = true
         }
+    }
+
+    func addPreviewFileRule(
+        pattern: String = #"(?i)\.example$"#,
+        treatment: PreviewTreatment = .text,
+        formatterID: UUID? = nil
+    ) {
+        previewFileRules.append(
+            PreviewFileRule(
+                pattern: pattern,
+                treatment: treatment,
+                formatterID: formatterID,
+                enabled: true
+            )
+        )
+    }
+
+    func removePreviewFileRule(id: UUID) {
+        previewFileRules.removeAll { $0.id == id }
+    }
+
+    func updatePreviewFileRule(_ rule: PreviewFileRule) {
+        guard let index = previewFileRules.firstIndex(where: { $0.id == rule.id }) else { return }
+        previewFileRules[index] = rule
+    }
+
+    func movePreviewFileRule(id: UUID, direction: Int) {
+        guard let index = previewFileRules.firstIndex(where: { $0.id == id }) else { return }
+        let newIndex = index + direction
+        guard previewFileRules.indices.contains(newIndex) else { return }
+        previewFileRules.move(fromOffsets: IndexSet(integer: index), toOffset: direction > 0 ? newIndex + 1 : newIndex)
+    }
+
+    private func savePreviewFileRules() {
+        guard let data = try? JSONEncoder().encode(previewFileRules) else { return }
+        defaults.set(data, forKey: Keys.previewFileRules)
+    }
+
+    private static func loadPreviewFileRules(from defaults: UserDefaults) -> [PreviewFileRule] {
+        guard let data = defaults.data(forKey: Keys.previewFileRules),
+              let rules = try? JSONDecoder().decode([PreviewFileRule].self, from: data) else {
+            return []
+        }
+        return rules
     }
 }
 
