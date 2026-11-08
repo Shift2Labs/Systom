@@ -138,8 +138,9 @@ enum MarkdownHTML {
         return html.joined(separator: "\n")
     }
 
-    static func document(bodyHTML: String, title: String) -> String {
-        """
+    static func document(bodyHTML: String, title: String, theme: AppTheme = ThemeCatalog.dark) -> String {
+        let scheme = theme.isDark ? "dark" : "light"
+        return """
         <!DOCTYPE html>
         <html>
         <head>
@@ -148,14 +149,14 @@ enum MarkdownHTML {
         <title>\(escape(title))</title>
         <style>
           :root {
-            color-scheme: dark;
-            --bg: #1e1e1e;
-            --fg: #e8e8e8;
-            --muted: #9a9a9a;
-            --border: #3a3a3a;
-            --code-bg: #2a2a2a;
-            --link: #6cb6ff;
-            --quote: #8b949e;
+            color-scheme: \(scheme);
+            --bg: \(theme.background);
+            --fg: \(theme.foreground);
+            --muted: \(theme.muted);
+            --border: \(theme.border);
+            --code-bg: \(theme.codeBackground);
+            --link: \(theme.link);
+            --quote: \(theme.quote);
           }
           html, body {
             margin: 0;

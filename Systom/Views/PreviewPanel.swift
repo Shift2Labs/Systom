@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PreviewPanel: View {
     let url: URL?
+    @Environment(\.appTheme) private var appTheme
 
     @State private var rawContent: String?
     @State private var displayContent: String?
@@ -103,7 +104,7 @@ struct PreviewPanel: View {
             )
         } else if let rawContent {
             if isMarkdown && showRenderedMarkdown {
-                MarkdownWebView(markdown: rawContent, title: title)
+                MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
             } else {
                 PreviewTextView(
                     text: displayContent ?? rawContent,

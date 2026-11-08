@@ -18,6 +18,18 @@ struct SettingsView: View {
             Divider()
 
             Form {
+                Section("Appearance") {
+                    Picker("Theme", selection: $preferences.appearanceMode) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Text("System follows macOS Light/Dark. Light and Dark lock Systom to that look.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Preview") {
                     Toggle("Show preview panel", isOn: $preferences.showPreviewPanel)
                     Text("When enabled, selecting a text or Markdown file shows its contents beside the list.")
@@ -35,6 +47,6 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .padding(.bottom, 8)
         }
-        .frame(width: 440, height: 320)
+        .frame(width: 460, height: 400)
     }
 }

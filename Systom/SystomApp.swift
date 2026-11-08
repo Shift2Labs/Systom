@@ -3,11 +3,17 @@ import SwiftUI
 @main
 struct SystomApp: App {
     @StateObject private var editCommands = EditCommandBridge.shared
+    @StateObject private var preferences = AppPreferences.shared
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .frame(minWidth: 900, minHeight: 560)
+            ThemeRoot(preferences: preferences) {
+                ContentView()
+                    .frame(minWidth: 900, minHeight: 560)
+            }
+            .onAppear {
+                AppearanceApplier.apply(preferences.appearanceMode)
+            }
         }
         .windowStyle(.automatic)
         .defaultSize(width: 1180, height: 720)
@@ -56,6 +62,14 @@ struct SystomApp: App {
                     NotificationCenter.default.post(name: .systomTogglePreview, object: nil)
                 }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
+
+                Divider()
+
+                Picker("Appearance", selection: $preferences.appearanceMode) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
             }
 
             CommandGroup(replacing: .appSettings) {

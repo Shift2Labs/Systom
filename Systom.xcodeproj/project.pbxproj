@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		62915798C2CF4FE7BB966591 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC35B56D1B745BDA4006481 /* Theme.swift */; };
 		E679B9AC4C2A4D49A5A56127 /* MarkdownWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3A871EE0C45D998A683D3 /* MarkdownWebView.swift */; };
 		7820E86D2ADE43B5ABACB46E /* MarkdownHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6262520F34C34B6499D218BF /* MarkdownHTML.swift */; };
 		C47A255B66C04FA7BF53BD60 /* PreviewTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E0463C7496141EDB7414A83 /* PreviewTextView.swift */; };
@@ -37,6 +38,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		7AC35B56D1B745BDA4006481 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		C3B3A871EE0C45D998A683D3 /* MarkdownWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownWebView.swift; sourceTree = "<group>"; };
 		6262520F34C34B6499D218BF /* MarkdownHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownHTML.swift; sourceTree = "<group>"; };
 		6E0463C7496141EDB7414A83 /* PreviewTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewTextView.swift; sourceTree = "<group>"; };
@@ -127,6 +129,7 @@
 				17651DE7A7FA4C47A6CC01C2 /* NavigationState.swift */,
 				32B5CE717C1A4B20A4808138 /* FileOps.swift */,
 				C1EBDBE8A955474AB1BD190A /* LauncherStore.swift */,
+				7AC35B56D1B745BDA4006481 /* Theme.swift */,
 				6262520F34C34B6499D218BF /* MarkdownHTML.swift */,
 				37251A373D234C8C9EE9B164 /* PreviewFormatting.swift */,
 				160DEE48E67649EEBFF27926 /* AppPreferences.swift */,
@@ -241,6 +244,7 @@
 				5B67DBDB5BD644EE8DBB579F /* LauncherSettingsView.swift in Sources */,
 				9DAD85CB3DF04CFC831D31A8 /* SidebarView.swift in Sources */,
 				B2E8F3D05C9E5F7B0D1C2E3F /* FileTableView.swift in Sources */,
+				62915798C2CF4FE7BB966591 /* Theme.swift in Sources */,
 				E679B9AC4C2A4D49A5A56127 /* MarkdownWebView.swift in Sources */,
 				7820E86D2ADE43B5ABACB46E /* MarkdownHTML.swift in Sources */,
 				C47A255B66C04FA7BF53BD60 /* PreviewTextView.swift in Sources */,

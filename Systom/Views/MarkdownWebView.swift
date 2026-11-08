@@ -2,10 +2,11 @@ import AppKit
 import SwiftUI
 import WebKit
 
-/// Renders Markdown as HTML in WKWebView with a dark, readable stylesheet.
+/// Renders Markdown as HTML in WKWebView using the active `AppTheme`.
 struct MarkdownWebView: NSViewRepresentable {
     var markdown: String
     var title: String
+    var theme: AppTheme
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -30,7 +31,7 @@ struct MarkdownWebView: NSViewRepresentable {
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         context.coordinator.webView = webView
-        let fingerprint = "\(title.hashValue)-\(markdown.hashValue)"
+        let fingerprint = "\(theme.id)-\(title.hashValue)-\(markdown.hashValue)"
         guard context.coordinator.lastFingerprint != fingerprint else { return }
         context.coordinator.lastFingerprint = fingerprint
         load(into: webView)
@@ -38,7 +39,7 @@ struct MarkdownWebView: NSViewRepresentable {
 
     private func load(into webView: WKWebView) {
         let body = MarkdownHTML.convert(markdown)
-        let html = MarkdownHTML.document(bodyHTML: body, title: title)
+        let html = MarkdownHTML.document(bodyHTML: body, title: title, theme: theme)
         webView.loadHTMLString(html, baseURL: nil)
     }
 

@@ -21,6 +21,13 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(sortAscending, forKey: Keys.sortAscending) }
     }
 
+    @Published var appearanceMode: AppearanceMode {
+        didSet {
+            defaults.set(appearanceMode.rawValue, forKey: Keys.appearanceMode)
+            AppearanceApplier.apply(appearanceMode)
+        }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -28,6 +35,7 @@ final class AppPreferences: ObservableObject {
         static let confirmMove = "systom.confirmBeforeMove"
         static let sortColumn = "systom.sortColumn"
         static let sortAscending = "systom.sortAscending"
+        static let appearanceMode = "systom.appearanceMode"
     }
 
     enum SortColumn: String, CaseIterable, Identifiable {
@@ -56,6 +64,13 @@ final class AppPreferences: ObservableObject {
             sortColumn = .name
         }
         sortAscending = defaults.object(forKey: Keys.sortAscending) as? Bool ?? true
+        if let raw = defaults.string(forKey: Keys.appearanceMode),
+           let mode = AppearanceMode(rawValue: raw) {
+            appearanceMode = mode
+        } else {
+            appearanceMode = .system
+        }
+        AppearanceApplier.apply(appearanceMode)
     }
 
     func toggleSort(column: SortColumn) {
