@@ -5,6 +5,8 @@ final class DirectoryStore: ObservableObject {
     @Published private(set) var childrenByParent: [URL: [FileNode]] = [:]
     @Published private(set) var loadingURLs: Set<URL> = []
     @Published private(set) var errorsByURL: [URL: String] = [:]
+    /// Persisted tree expansion — survives cache updates so deletes don’t collapse the home tree.
+    @Published var expandedURLs: Set<URL> = []
 
     private var inFlight: [URL: Task<Void, Never>] = [:]
     private let keys: [URLResourceKey] = [
@@ -27,6 +29,22 @@ final class DirectoryStore: ObservableObject {
         loadingURLs.contains(standardized(url))
     }
 
+    func isExpanded(_ url: URL) -> Bool {
+        expandedURLs.contains(standardized(url))
+    }
+
+    func setExpanded(_ url: URL, _ expanded: Bool) {
+        let key = standardized(url)
+        if expanded {
+            let inserted = expandedURLs.insert(key).inserted
+            if inserted {
+                loadChildren(of: key)
+            }
+        } else {
+            expandedURLs.remove(key)
+        }
+    }
+
     func invalidate(_ url: URL) {
         let key = standardized(url)
         childrenByParent[key] = nil
@@ -36,6 +54,46 @@ final class DirectoryStore: ObservableObject {
     func invalidateAll() {
         childrenByParent.removeAll()
         errorsByURL.removeAll()
+    }
+
+    /// Remove items from cached parent listings without wiping the whole tree cache.
+    func removeNodes(_ urls: [URL]) {
+        let targets = Set(urls.map { standardized($0) })
+        guard !targets.isEmpty else { return }
+
+        var parents = Set<URL>()
+        for url in targets {
+            parents.insert(standardized(url.deletingLastPathComponent()))
+            childrenByParent[url] = nil
+            errorsByURL[url] = nil
+            expandedURLs.remove(url)
+        }
+
+        for parent in parents {
+            guard var kids = childrenByParent[parent] else { continue }
+            kids.removeAll { targets.contains(standardized($0.url)) }
+            childrenByParent[parent] = kids
+        }
+    }
+
+    /// After a move: drop sources from old parents and refresh destination if cached.
+    func noteMoved(sources: [URL], to destination: URL, alsoRefresh currentURL: URL? = nil) {
+        removeNodes(sources)
+        let dest = standardized(destination)
+        let current = currentURL.map { standardized($0) }
+        if childrenByParent[dest] != nil {
+            refresh(dest)
+        }
+        if let current, current != dest, childrenByParent[current] != nil {
+            // Sources already removed; soft refresh keeps disk truth without nuking other folders.
+            refresh(current)
+        }
+        for source in sources {
+            let parent = standardized(source.deletingLastPathComponent())
+            if parent != dest, parent != current, childrenByParent[parent] != nil {
+                refresh(parent)
+            }
+        }
     }
 
     func loadChildren(of url: URL, force: Bool = false) {

@@ -7,13 +7,14 @@ struct FileListView: View {
     @ObservedObject var clipboard: ClipboardStore
     @ObservedObject var launchers: LauncherStore
     @ObservedObject var preferences: AppPreferences
+    @ObservedObject var moveCoordinator: FileMoveCoordinator
 
     var onNewFile: () -> Void
     var onNewFolder: () -> Void
     var onError: (String) -> Void
+    var onPerformMove: ([URL], URL) -> Void
 
     @State private var selection: Set<URL> = []
-    @State private var pendingMove: PendingMove?
 
     private var nodes: [FileNode] {
         let raw = store.children(of: navigation.currentURL, hideHidden: navigation.hideHidden)
@@ -85,34 +86,6 @@ struct FileListView: View {
         .onChange(of: nodes.map(\.url)) { _, _ in
             refreshEditCommandState()
         }
-        .alert(
-            "Move items?",
-            isPresented: Binding(
-                get: { pendingMove != nil },
-                set: { if !$0 { pendingMove = nil } }
-            )
-        ) {
-            Button("Move", role: .none) {
-                if let pending = pendingMove {
-                    performMove(pending.sources, to: pending.destination)
-                }
-                pendingMove = nil
-            }
-            Button("Move and Don’t Ask") {
-                preferences.confirmBeforeMove = false
-                if let pending = pendingMove {
-                    performMove(pending.sources, to: pending.destination)
-                }
-                pendingMove = nil
-            }
-            Button("Cancel", role: .cancel) {
-                pendingMove = nil
-            }
-        } message: {
-            if let pending = pendingMove {
-                Text(moveMessage(pending))
-            }
-        }
         .background(
             FileListKeyMonitor(
                 onCopy: {
@@ -170,51 +143,13 @@ struct FileListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private struct PendingMove {
-        var sources: [URL]
-        var destination: URL
-    }
-
-    private func moveMessage(_ pending: PendingMove) -> String {
-        let count = pending.sources.count
-        let names = pending.sources.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
-        let more = count > 3 ? " and \(count - 3) more" : ""
-        return "Move \(names)\(more) to “\(pending.destination.lastPathComponent)”?"
-    }
-
     private func requestMove(_ sources: [URL], _ destination: URL) {
-        let filtered = sources.filter {
-            $0.standardizedFileURL.deletingLastPathComponent() != destination.standardizedFileURL
-                && $0.standardizedFileURL != destination.standardizedFileURL
-        }
-        guard !filtered.isEmpty else { return }
-
-        if preferences.confirmBeforeMove {
-            pendingMove = PendingMove(sources: filtered, destination: destination)
-        } else {
-            performMove(filtered, to: destination)
-        }
-    }
-
-    private func performMove(_ sources: [URL], to destination: URL) {
-        do {
-            let moved = try FileOps.moveItems(sources, to: destination)
-            store.invalidate(navigation.currentURL)
-            store.invalidate(destination)
-            for source in sources {
-                store.invalidate(source.deletingLastPathComponent())
-            }
-            store.refresh(navigation.currentURL)
-            store.refresh(destination)
-            selection = Set(moved.filter { $0.deletingLastPathComponent() == navigation.currentURL })
-            // If moved out of current folder, clear selection of gone items
-            selection = selection.intersection(Set(nodes.map(\.url))).union(
-                Set(moved.filter { $0.deletingLastPathComponent().standardizedFileURL == navigation.currentURL.standardizedFileURL })
-            )
-            navigation.selectedURLs = selection
-        } catch {
-            onError(error.localizedDescription)
-        }
+        moveCoordinator.requestMove(
+            sources,
+            to: destination,
+            confirmBeforeMove: preferences.confirmBeforeMove,
+            perform: onPerformMove
+        )
     }
 
     private func wireEditCommands() {
@@ -257,12 +192,17 @@ struct FileListView: View {
             switch mode {
             case .copy:
                 created = try FileOps.copyItems(clipboard.urls, to: navigation.currentURL)
+                store.refresh(navigation.currentURL)
             case .cut:
-                created = try FileOps.cutPasteItems(clipboard.urls, to: navigation.currentURL)
+                let sources = clipboard.urls
+                created = try FileOps.cutPasteItems(sources, to: navigation.currentURL)
                 clipboard.clear()
-                store.invalidateAll()
+                store.noteMoved(
+                    sources: sources,
+                    to: navigation.currentURL,
+                    alsoRefresh: navigation.currentURL
+                )
             }
-            store.refresh(navigation.currentURL)
             selection = Set(created)
             navigation.selectedURLs = Set(created)
         } catch {
@@ -276,14 +216,12 @@ struct FileListView: View {
         do {
             try FileOps.moveToTrash(targets)
             if clipboard.mode == .cut {
-                let remaining = clipboard.urls.filter { !targets.contains($0) }
-                if remaining.isEmpty { clipboard.clear() }
+                clipboard.remove(urls: targets)
             }
-            selection.subtract(targets)
+            let gone = Set(targets.map { $0.standardizedFileURL })
+            selection = Set(selection.filter { !gone.contains($0.standardizedFileURL) })
             navigation.selectedURLs = selection
-            store.refresh(navigation.currentURL)
-            store.invalidateAll()
-            store.refresh(navigation.currentURL)
+            store.removeNodes(targets)
         } catch {
             onError(error.localizedDescription)
         }

@@ -7,6 +7,7 @@ struct ContentView: View {
     @StateObject private var launchers = LauncherStore()
     @StateObject private var clipboard = ClipboardStore()
     @StateObject private var preferences = AppPreferences.shared
+    @StateObject private var moveCoordinator = FileMoveCoordinator()
 
     @State private var showNewFolder = false
     @State private var showNewFile = false
@@ -22,11 +23,23 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            SidebarView(navigation: navigation)
-                .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 260)
+            SidebarView(
+                navigation: navigation,
+                preferences: preferences,
+                moveCoordinator: moveCoordinator,
+                onPerformMove: performMove
+            )
+            .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 260)
         } content: {
-            DirectoryTreeView(store: store, navigation: navigation, rootURL: treeRoot)
-                .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 360)
+            DirectoryTreeView(
+                store: store,
+                navigation: navigation,
+                preferences: preferences,
+                moveCoordinator: moveCoordinator,
+                rootURL: treeRoot,
+                onPerformMove: performMove
+            )
+            .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 360)
         } detail: {
             // Status bar lives in this VStack (not safeAreaInset) so the AppKit
             // file table is laid out above it and can scroll the last rows into view.
@@ -45,9 +58,11 @@ struct ContentView: View {
                     clipboard: clipboard,
                     launchers: launchers,
                     preferences: preferences,
+                    moveCoordinator: moveCoordinator,
                     onNewFile: { showNewFile = true },
                     onNewFolder: { showNewFolder = true },
-                    onError: { fileOpError = $0 }
+                    onError: { fileOpError = $0 },
+                    onPerformMove: performMove
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -178,6 +193,32 @@ struct ContentView: View {
         } message: {
             Text(fileOpError ?? "")
         }
+        .alert(
+            "Move items?",
+            isPresented: Binding(
+                get: { moveCoordinator.pending != nil },
+                set: { if !$0 { moveCoordinator.pending = nil } }
+            )
+        ) {
+            Button("Move", role: .none) {
+                if let pending = moveCoordinator.pending {
+                    performMove(pending.sources, to: pending.destination)
+                }
+                moveCoordinator.pending = nil
+            }
+            Button("Move and Don’t Ask") {
+                preferences.confirmBeforeMove = false
+                if let pending = moveCoordinator.pending {
+                    performMove(pending.sources, to: pending.destination)
+                }
+                moveCoordinator.pending = nil
+            }
+            Button("Cancel", role: .cancel) {
+                moveCoordinator.pending = nil
+            }
+        } message: {
+            Text(moveCoordinator.confirmMessage())
+        }
         .onAppear {
             store.loadChildren(of: navigation.currentURL)
             store.loadChildren(of: treeRoot)
@@ -193,6 +234,23 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomOpenSettings)) { _ in
             showSettings = true
+        }
+    }
+
+    private func performMove(_ sources: [URL], to destination: URL) {
+        do {
+            let moved = try FileOps.moveItems(sources, to: destination)
+            store.noteMoved(
+                sources: sources,
+                to: destination,
+                alsoRefresh: navigation.currentURL
+            )
+            let current = navigation.currentURL.standardizedFileURL
+            navigation.selectedURLs = Set(
+                moved.filter { $0.deletingLastPathComponent().standardizedFileURL == current }
+            )
+        } catch {
+            fileOpError = error.localizedDescription
         }
     }
 

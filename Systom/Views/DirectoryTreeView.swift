@@ -1,9 +1,13 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DirectoryTreeView: View {
     @ObservedObject var store: DirectoryStore
     @ObservedObject var navigation: NavigationState
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var moveCoordinator: FileMoveCoordinator
     let rootURL: URL
+    var onPerformMove: ([URL], URL) -> Void
 
     var body: some View {
         List {
@@ -12,12 +16,16 @@ struct DirectoryTreeView: View {
                 name: rootLabel(rootURL),
                 store: store,
                 navigation: navigation,
+                preferences: preferences,
+                moveCoordinator: moveCoordinator,
+                onPerformMove: onPerformMove,
                 depth: 0
             )
         }
         .listStyle(.sidebar)
         .onAppear {
             store.loadChildren(of: rootURL)
+            store.setExpanded(rootURL, true)
         }
         .onChange(of: navigation.currentURL) { _, newValue in
             store.loadChildren(of: newValue)
@@ -31,10 +39,21 @@ struct DirectoryTreeView: View {
     }
 
     private func expandToward(_ url: URL) {
-        var partial = URL(fileURLWithPath: "/")
-        let components = url.pathComponents.filter { $0 != "/" }
-        for component in components {
-            partial = partial.appendingPathComponent(component)
+        var partial = rootURL
+        store.setExpanded(partial, true)
+        store.loadChildren(of: partial)
+
+        let rootPath = rootURL.standardizedFileURL.path
+        let targetPath = url.standardizedFileURL.path
+        guard targetPath.hasPrefix(rootPath) else { return }
+
+        let relative = String(targetPath.dropFirst(rootPath.count))
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !relative.isEmpty else { return }
+
+        for component in relative.split(separator: "/") {
+            partial = partial.appendingPathComponent(String(component))
+            store.setExpanded(partial, true)
             store.loadChildren(of: partial)
         }
     }
@@ -45,9 +64,12 @@ private struct TreeNodeRow: View {
     let name: String
     @ObservedObject var store: DirectoryStore
     @ObservedObject var navigation: NavigationState
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var moveCoordinator: FileMoveCoordinator
+    var onPerformMove: ([URL], URL) -> Void
     let depth: Int
 
-    @State private var isExpanded: Bool = false
+    @State private var isDropTargeted = false
 
     private var isHidden: Bool {
         name.hasPrefix(".")
@@ -61,14 +83,24 @@ private struct TreeNodeRow: View {
         store.children(of: url, hideHidden: navigation.hideHidden).filter(\.isDirectory)
     }
 
+    private var isExpanded: Binding<Bool> {
+        Binding(
+            get: { store.isExpanded(url) },
+            set: { store.setExpanded(url, $0) }
+        )
+    }
+
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        DisclosureGroup(isExpanded: isExpanded) {
             ForEach(children) { child in
                 TreeNodeRow(
                     url: child.url,
                     name: child.name,
                     store: store,
                     navigation: navigation,
+                    preferences: preferences,
+                    moveCoordinator: moveCoordinator,
+                    onPerformMove: onPerformMove,
                     depth: depth + 1
                 )
             }
@@ -94,23 +126,33 @@ private struct TreeNodeRow: View {
             .padding(.horizontal, 4)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(isCurrent ? Color.accentColor.opacity(0.18) : Color.clear)
+                    .fill(
+                        isDropTargeted
+                            ? Color.accentColor.opacity(0.28)
+                            : (isCurrent ? Color.accentColor.opacity(0.18) : Color.clear)
+                    )
             )
-        }
-        .onChange(of: isExpanded) { _, expanded in
-            if expanded {
-                store.loadChildren(of: url)
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                Task { @MainActor in
+                    let urls = await FileDrop.loadURLs(from: providers)
+                    guard !urls.isEmpty else { return }
+                    moveCoordinator.requestMove(
+                        urls,
+                        to: url,
+                        confirmBeforeMove: preferences.confirmBeforeMove,
+                        perform: onPerformMove
+                    )
+                }
+                return true
             }
         }
         .onAppear {
             if depth == 0 {
-                isExpanded = true
-                store.loadChildren(of: url)
+                store.setExpanded(url, true)
             } else if url.path != "/",
                       navigation.currentURL.path.hasPrefix(url.path),
                       navigation.currentURL != url {
-                isExpanded = true
-                store.loadChildren(of: url)
+                store.setExpanded(url, true)
             }
         }
     }

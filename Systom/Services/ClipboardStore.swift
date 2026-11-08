@@ -36,6 +36,15 @@ final class ClipboardStore: ObservableObject {
         mode = nil
     }
 
+    /// Drop trashed/moved URLs from the clipboard selection.
+    func remove(urls removed: [URL]) {
+        let gone = Set(removed.map { $0.standardizedFileURL })
+        urls = urls.filter { !gone.contains($0.standardizedFileURL) }
+        if urls.isEmpty {
+            mode = nil
+        }
+    }
+
     private func writeSystemPasteboard(_ urls: [URL]) {
         let pb = NSPasteboard.general
         pb.clearContents()

@@ -1,7 +1,13 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SidebarView: View {
     @ObservedObject var navigation: NavigationState
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var moveCoordinator: FileMoveCoordinator
+    var onPerformMove: ([URL], URL) -> Void
+
+    @State private var dropTarget: URL?
 
     private var favorites: [(String, URL)] {
         let home = FileManager.default.homeDirectoryForCurrentUser
@@ -27,15 +33,46 @@ struct SidebarView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(
-                        navigation.currentURL.standardizedFileURL == item.1.standardizedFileURL
-                            ? Color.accentColor.opacity(0.15)
-                            : Color.clear
-                    )
+                    .listRowBackground(rowBackground(for: item.1))
+                    .onDrop(
+                        of: [.fileURL],
+                        isTargeted: Binding(
+                            get: { dropTarget?.standardizedFileURL == item.1.standardizedFileURL },
+                            set: { hovering in
+                                dropTarget = hovering ? item.1 : (
+                                    dropTarget?.standardizedFileURL == item.1.standardizedFileURL
+                                        ? nil
+                                        : dropTarget
+                                )
+                            }
+                        )
+                    ) { providers in
+                        Task { @MainActor in
+                            let urls = await FileDrop.loadURLs(from: providers)
+                            guard !urls.isEmpty else { return }
+                            moveCoordinator.requestMove(
+                                urls,
+                                to: item.1,
+                                confirmBeforeMove: preferences.confirmBeforeMove,
+                                perform: onPerformMove
+                            )
+                        }
+                        return true
+                    }
                 }
             }
         }
         .listStyle(.sidebar)
+    }
+
+    private func rowBackground(for url: URL) -> Color {
+        if dropTarget?.standardizedFileURL == url.standardizedFileURL {
+            return Color.accentColor.opacity(0.28)
+        }
+        if navigation.currentURL.standardizedFileURL == url.standardizedFileURL {
+            return Color.accentColor.opacity(0.15)
+        }
+        return Color.clear
     }
 
     private func icon(for name: String) -> String {
