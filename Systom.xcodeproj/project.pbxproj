@@ -1,0 +1,323 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0124D86022C64A6EA9442733 /* SystomApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372D02D7D52B47279F41D502 /* SystomApp.swift */; };
+		DAAF6D37CE1A45D5BDA2C29A /* FileNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6BCA91231A4A68B37DCF84 /* FileNode.swift */; };
+		B4A5BEBA31424DD690DFDA52 /* Launcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05777C0628AB498C876F58FF /* Launcher.swift */; };
+		1E87D55C427345CC95510230 /* DirectoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9520161C076B4464AA9B424E /* DirectoryStore.swift */; };
+		45B01EBA9B97429A8D6C39A5 /* NavigationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17651DE7A7FA4C47A6CC01C2 /* NavigationState.swift */; };
+		F338685F2F7347E084949EEF /* FileOps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B5CE717C1A4B20A4808138 /* FileOps.swift */; };
+		A759F835473349BBAFB2D57B /* LauncherStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EBDBE8A955474AB1BD190A /* LauncherStore.swift */; };
+		FDECD43034544791862CD49C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72FACCF74434030806C3428 /* ContentView.swift */; };
+		B800CAC3ECE2439D85FE49C4 /* LocationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE85ECD28FD4BC1891F1A8F /* LocationBar.swift */; };
+		58F60C67395D4A3A9543F6A2 /* DirectoryTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E95CC8568EB947C6915DA66C /* DirectoryTreeView.swift */; };
+		6B1339D9326D4F959C65A17A /* FileListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4323B8A5C284385B05CF256 /* FileListView.swift */; };
+		B1E54192BF4644AB8AB67218 /* NewFolderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC05886FD93474EB738A867 /* NewFolderSheet.swift */; };
+		5B67DBDB5BD644EE8DBB579F /* LauncherSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF2BA2265B0E4A9AB8B0FC28 /* LauncherSettingsView.swift */; };
+		9DAD85CB3DF04CFC831D31A8 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001B744ED53043209A4C4DF1 /* SidebarView.swift */; };
+		20C533DD22FD49A893830588 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F8A38DC192644B93BD91C821 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		C3950430046F40239BAAB620 /* Systom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Systom.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		372D02D7D52B47279F41D502 /* SystomApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystomApp.swift; sourceTree = "<group>"; };
+		EC6BCA91231A4A68B37DCF84 /* FileNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNode.swift; sourceTree = "<group>"; };
+		05777C0628AB498C876F58FF /* Launcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launcher.swift; sourceTree = "<group>"; };
+		9520161C076B4464AA9B424E /* DirectoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryStore.swift; sourceTree = "<group>"; };
+		17651DE7A7FA4C47A6CC01C2 /* NavigationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationState.swift; sourceTree = "<group>"; };
+		32B5CE717C1A4B20A4808138 /* FileOps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOps.swift; sourceTree = "<group>"; };
+		C1EBDBE8A955474AB1BD190A /* LauncherStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherStore.swift; sourceTree = "<group>"; };
+		F72FACCF74434030806C3428 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		ABE85ECD28FD4BC1891F1A8F /* LocationBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationBar.swift; sourceTree = "<group>"; };
+		E95CC8568EB947C6915DA66C /* DirectoryTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryTreeView.swift; sourceTree = "<group>"; };
+		F4323B8A5C284385B05CF256 /* FileListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileListView.swift; sourceTree = "<group>"; };
+		FBC05886FD93474EB738A867 /* NewFolderSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFolderSheet.swift; sourceTree = "<group>"; };
+		CF2BA2265B0E4A9AB8B0FC28 /* LauncherSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherSettingsView.swift; sourceTree = "<group>"; };
+		001B744ED53043209A4C4DF1 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		F8A38DC192644B93BD91C821 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A6F951462BAA43069A119746 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		078CFDD5B3594EA3A14BD4C7 /* Systom.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Systom.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D827D0012C6A4019B45470D2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B061331C510B4C79BBE4928E = {
+			isa = PBXGroup;
+			children = (
+				E62BCC75D2B5438290D2E4E2 /* Systom */,
+				B2EDA62F471542CCA6420EC2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B2EDA62F471542CCA6420EC2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C3950430046F40239BAAB620 /* Systom.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E62BCC75D2B5438290D2E4E2 /* Systom */ = {
+			isa = PBXGroup;
+			children = (
+				372D02D7D52B47279F41D502 /* SystomApp.swift */,
+				8A4965D3F493438E9643DE58 /* Models */,
+				9F5B8F2DCF644BEABF5A3F01 /* Services */,
+				0A695BE9283245DCBC95679C /* Views */,
+				F8A38DC192644B93BD91C821 /* Assets.xcassets */,
+				A6F951462BAA43069A119746 /* Info.plist */,
+				078CFDD5B3594EA3A14BD4C7 /* Systom.entitlements */,
+			);
+			path = Systom;
+			sourceTree = "<group>";
+		};
+		8A4965D3F493438E9643DE58 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				EC6BCA91231A4A68B37DCF84 /* FileNode.swift */,
+				05777C0628AB498C876F58FF /* Launcher.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		9F5B8F2DCF644BEABF5A3F01 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				9520161C076B4464AA9B424E /* DirectoryStore.swift */,
+				17651DE7A7FA4C47A6CC01C2 /* NavigationState.swift */,
+				32B5CE717C1A4B20A4808138 /* FileOps.swift */,
+				C1EBDBE8A955474AB1BD190A /* LauncherStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		0A695BE9283245DCBC95679C /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F72FACCF74434030806C3428 /* ContentView.swift */,
+				ABE85ECD28FD4BC1891F1A8F /* LocationBar.swift */,
+				E95CC8568EB947C6915DA66C /* DirectoryTreeView.swift */,
+				F4323B8A5C284385B05CF256 /* FileListView.swift */,
+				FBC05886FD93474EB738A867 /* NewFolderSheet.swift */,
+				CF2BA2265B0E4A9AB8B0FC28 /* LauncherSettingsView.swift */,
+				001B744ED53043209A4C4DF1 /* SidebarView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4CF04B5276874972A5D42666 /* Systom */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 692773584C7E49BC97E444F9 /* Build configuration list for PBXNativeTarget "Systom" */;
+			buildPhases = (
+				9824AB5BB975494EAB3FA2D8 /* Sources */,
+				D827D0012C6A4019B45470D2 /* Frameworks */,
+				6760FB97BF77407FBE1A4511 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Systom;
+			productName = Systom;
+			productReference = C3950430046F40239BAAB620 /* Systom.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0C3D5548A8184D04AF5819E1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4CF04B5276874972A5D42666 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 480D2E70F47D491E9C7CA8DB /* Build configuration list for PBXProject "Systom" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B061331C510B4C79BBE4928E;
+			productRefGroup = B2EDA62F471542CCA6420EC2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4CF04B5276874972A5D42666 /* Systom */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6760FB97BF77407FBE1A4511 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				20C533DD22FD49A893830588 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9824AB5BB975494EAB3FA2D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0124D86022C64A6EA9442733 /* SystomApp.swift in Sources */,
+				DAAF6D37CE1A45D5BDA2C29A /* FileNode.swift in Sources */,
+				B4A5BEBA31424DD690DFDA52 /* Launcher.swift in Sources */,
+				1E87D55C427345CC95510230 /* DirectoryStore.swift in Sources */,
+				45B01EBA9B97429A8D6C39A5 /* NavigationState.swift in Sources */,
+				F338685F2F7347E084949EEF /* FileOps.swift in Sources */,
+				A759F835473349BBAFB2D57B /* LauncherStore.swift in Sources */,
+				FDECD43034544791862CD49C /* ContentView.swift in Sources */,
+				B800CAC3ECE2439D85FE49C4 /* LocationBar.swift in Sources */,
+				58F60C67395D4A3A9543F6A2 /* DirectoryTreeView.swift in Sources */,
+				6B1339D9326D4F959C65A17A /* FileListView.swift in Sources */,
+				B1E54192BF4644AB8AB67218 /* NewFolderSheet.swift in Sources */,
+				5B67DBDB5BD644EE8DBB579F /* LauncherSettingsView.swift in Sources */,
+				9DAD85CB3DF04CFC831D31A8 /* SidebarView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		3805E8131F574DE189159E3B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		E4ED23ED27264260AC53AC88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		FFD6F2306C4B45DEAC99346F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Systom/Systom.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Systom/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.systom.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BDE14FD372724442A106A771 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Systom/Systom.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Systom/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.systom.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		480D2E70F47D491E9C7CA8DB /* Build configuration list for PBXProject "Systom" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3805E8131F574DE189159E3B /* Debug */,
+				E4ED23ED27264260AC53AC88 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		692773584C7E49BC97E444F9 /* Build configuration list for PBXNativeTarget "Systom" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FFD6F2306C4B45DEAC99346F /* Debug */,
+				BDE14FD372724442A106A771 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0C3D5548A8184D04AF5819E1 /* Project object */;
+}
