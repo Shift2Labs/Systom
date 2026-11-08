@@ -53,6 +53,7 @@ build_with_swiftc() {
     -target "${arch}-apple-macos14.0" \
     -sdk "$sdk" \
     -framework WebKit \
+    -framework PDFKit \
     -framework AppKit \
     -o "${macos_dir}/Systom" \
     "${ROOT}/Systom/SystomApp.swift" \

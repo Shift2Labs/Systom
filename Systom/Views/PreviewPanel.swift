@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import SwiftUI
 
 struct PreviewPanel: View {
@@ -12,11 +13,18 @@ struct PreviewPanel: View {
     @State private var isMarkdown = false
     @State private var showRenderedMarkdown = true
     @State private var activeFormatter: ContentFormatter?
+    @State private var mediaKind: MediaKind?
+    @State private var mediaInfo: String?
     @State private var isFormatting = false
     @State private var errorText: String?
     @State private var isDirectory = false
     @State private var statusMessage: String?
     @State private var loadToken = UUID()
+
+    private enum MediaKind {
+        case image
+        case pdf
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -54,6 +62,13 @@ struct PreviewPanel: View {
 
             Spacer(minLength: 8)
 
+            if let mediaInfo {
+                Text(mediaInfo)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
             if let statusMessage {
                 Text(statusMessage)
                     .font(.caption)
@@ -72,7 +87,7 @@ struct PreviewPanel: View {
                 .help("Toggle rendered Markdown vs raw source")
             }
 
-            if activeFormatter != nil, rawContent != nil {
+            if activeFormatter != nil, rawContent != nil, mediaKind == nil {
                 Button {
                     formatDisplay()
                 } label: {
@@ -87,7 +102,7 @@ struct PreviewPanel: View {
                 .help(activeFormatter.map { "Format with \($0.name)" } ?? "Format")
             }
 
-            if displayContent != nil || rawContent != nil {
+            if mediaKind == nil, displayContent != nil || rawContent != nil {
                 Button("Copy All") {
                     copyAll()
                 }
@@ -119,6 +134,10 @@ struct PreviewPanel: View {
                 systemImage: "exclamationmark.triangle",
                 description: Text(errorText)
             )
+        } else if let url, mediaKind == .image {
+            PreviewImageView(url: url)
+        } else if let url, mediaKind == .pdf {
+            PreviewPDFView(url: url)
         } else if let rawContent {
             if isMarkdown && showRenderedMarkdown {
                 MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
@@ -195,6 +214,8 @@ struct PreviewPanel: View {
         errorText = nil
         isMarkdown = false
         activeFormatter = nil
+        mediaKind = nil
+        mediaInfo = nil
         isFormatting = false
         isDirectory = false
         statusMessage = nil
@@ -224,6 +245,40 @@ struct PreviewPanel: View {
 
         isMarkdown = classification.isMarkdown
         activeFormatter = classification.activeFormatter
+
+        if classification.isImage {
+            mediaKind = .image
+            Task.detached(priority: .userInitiated) {
+                let info = Self.imageInfo(for: url)
+                await MainActor.run {
+                    guard loadToken == token else { return }
+                    if let info {
+                        mediaInfo = info
+                    } else {
+                        errorText = "Couldn’t load image."
+                        mediaKind = nil
+                    }
+                }
+            }
+            return
+        }
+
+        if classification.isPDF {
+            mediaKind = .pdf
+            Task.detached(priority: .userInitiated) {
+                let info = Self.pdfInfo(for: url)
+                await MainActor.run {
+                    guard loadToken == token else { return }
+                    if let info {
+                        mediaInfo = info
+                    } else {
+                        errorText = "Couldn’t load PDF."
+                        mediaKind = nil
+                    }
+                }
+            }
+            return
+        }
 
         Task.detached(priority: .userInitiated) {
             let result: Result<String, Error>
@@ -260,5 +315,28 @@ struct PreviewPanel: View {
                 }
             }
         }
+    }
+
+    nonisolated private static func imageInfo(for url: URL) -> String? {
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        let size = image.size
+        let w = Int(size.width.rounded())
+        let h = Int(size.height.rounded())
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return "\(w)×\(h) · \(byteString(bytes))"
+    }
+
+    nonisolated private static func pdfInfo(for url: URL) -> String? {
+        guard let document = PDFDocument(url: url) else { return nil }
+        let pages = document.pageCount
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let pageLabel = pages == 1 ? "1 page" : "\(pages) pages"
+        return "\(pageLabel) · \(byteString(bytes))"
+    }
+
+    nonisolated private static func byteString(_ bytes: Int) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
     }
 }

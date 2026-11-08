@@ -22,6 +22,7 @@ swiftc -parse-as-library \
   -target "${ARCH}-apple-macos14.0" \
   -sdk "$SDK" \
   -framework WebKit \
+  -framework PDFKit \
   -framework AppKit \
   Systom/SystomApp.swift \
   Systom/Models/*.swift \

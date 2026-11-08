@@ -119,6 +119,8 @@ enum PreviewClassification {
     case text
     case markdown
     case formatter(ContentFormatter)
+    case image
+    case pdf
 
     var isPreviewable: Bool {
         if case .unsupported = self { return false }
@@ -130,6 +132,18 @@ enum PreviewClassification {
         return false
     }
 
+    var isImage: Bool {
+        if case .image = self { return true }
+        return false
+    }
+
+    var isPDF: Bool {
+        if case .pdf = self { return true }
+        return false
+    }
+
+    var isMedia: Bool { isImage || isPDF }
+
     var activeFormatter: ContentFormatter? {
         if case .formatter(let formatter) = self { return formatter }
         return nil
@@ -139,7 +153,7 @@ enum PreviewClassification {
         activeFormatter?.syntax
     }
 
-    /// Resolution order: explicit rules → formatter matchPatterns → built-in extension tables.
+    /// Resolution order: explicit rules → formatter matchPatterns → media → built-in text tables.
     static func classify(
         url: URL,
         rules: [PreviewFileRule],
@@ -165,6 +179,12 @@ enum PreviewClassification {
             return .formatter(formatter)
         }
 
+        if PreviewPanelBuiltins.isPDF(url) {
+            return .pdf
+        }
+        if PreviewPanelBuiltins.isImage(url) {
+            return .image
+        }
         if PreviewPanelBuiltins.isMarkdown(url) {
             return .markdown
         }
@@ -183,6 +203,20 @@ enum PreviewPanelBuiltins {
     static func isMarkdown(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
         return ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mdx"
+    }
+
+    static func isPDF(_ url: URL) -> Bool {
+        url.pathExtension.lowercased() == "pdf"
+    }
+
+    /// Raster/vector bitmaps. SVG stays on the XML/text path for source editing.
+    static func isImage(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        let imageExts: Set<String> = [
+            "png", "jpg", "jpeg", "gif", "webp", "heic", "heif",
+            "tif", "tiff", "bmp", "ico", "jp2", "j2k", "jpf",
+        ]
+        return imageExts.contains(ext)
     }
 
     static func isPreviewableText(_ url: URL) -> Bool {
