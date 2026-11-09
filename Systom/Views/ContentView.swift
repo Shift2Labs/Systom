@@ -45,7 +45,7 @@ struct ContentView: View {
             // file table is laid out above it and can scroll the last rows into view.
             VStack(spacing: 0) {
                 LocationBar(navigation: navigation) {
-                    store.loadChildren(of: navigation.currentURL)
+                    store.refresh(navigation.currentURL)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -220,8 +220,11 @@ struct ContentView: View {
             Text(moveCoordinator.confirmMessage())
         }
         .onAppear {
-            store.loadChildren(of: navigation.currentURL)
+            store.setPrimaryWatchedURL(navigation.currentURL)
             store.loadChildren(of: treeRoot)
+        }
+        .onChange(of: navigation.currentURL) { _, newValue in
+            store.setPrimaryWatchedURL(newValue)
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomGoUp)) { _ in
             navigation.goUp()

@@ -42,7 +42,7 @@ Launcher commands may include `{path}`, which is replaced with the target folder
 
 ```bash
 ./scripts/package-dmg.sh
-# → dist/Systom-1.0.1.dmg
+# → dist/Systom-1.1.0.dmg
 ```
 
 The script prefers `xcodebuild` Release, and falls back to `swiftc` if the Xcode CLI plugins are unavailable. The DMG contains `Systom.app` and an **Applications** symlink (drag to install).
@@ -63,7 +63,7 @@ Workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
 | Trigger | Behavior |
 | --- | --- |
 | Push / PR to `main` | Build DMG, upload as artifact |
-| Tag `v*` (e.g. `v1.0.1`) | Same, plus attach DMG to a GitHub Release |
+| Tag `v*` (e.g. `v1.1.0`) | Same, plus attach DMG to a GitHub Release |
 | Manual | **Actions → Package DMG → Run workflow** |
 
 Requires a GitHub remote with Actions enabled. On this machine, package with `./scripts/package-dmg.sh` anytime.

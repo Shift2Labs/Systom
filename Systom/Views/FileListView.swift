@@ -53,7 +53,7 @@ struct FileListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            store.loadChildren(of: navigation.currentURL)
+            store.setPrimaryWatchedURL(navigation.currentURL)
             selection = navigation.selectedURLs
             wireEditCommands()
             refreshEditCommandState()
@@ -75,7 +75,7 @@ struct FileListView: View {
         .onChange(of: navigation.currentURL) { _, newValue in
             selection = []
             navigation.selectedURLs = []
-            store.loadChildren(of: newValue)
+            store.setPrimaryWatchedURL(newValue)
             refreshEditCommandState()
         }
         .onChange(of: navigation.hideHidden) { _, _ in
