@@ -13,6 +13,10 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(confirmBeforeMove, forKey: Keys.confirmMove) }
     }
 
+    @Published var confirmBeforeDelete: Bool {
+        didSet { defaults.set(confirmBeforeDelete, forKey: Keys.confirmDelete) }
+    }
+
     @Published var sortColumn: SortColumn {
         didSet { defaults.set(sortColumn.rawValue, forKey: Keys.sortColumn) }
     }
@@ -38,6 +42,7 @@ final class AppPreferences: ObservableObject {
     private enum Keys {
         static let showPreview = "systom.showPreviewPanel"
         static let confirmMove = "systom.confirmBeforeMove"
+        static let confirmDelete = "systom.confirmBeforeDelete"
         static let sortColumn = "systom.sortColumn"
         static let sortAscending = "systom.sortAscending"
         static let appearanceMode = "systom.appearanceMode"
@@ -63,6 +68,7 @@ final class AppPreferences: ObservableObject {
     init() {
         showPreviewPanel = defaults.object(forKey: Keys.showPreview) as? Bool ?? false
         confirmBeforeMove = defaults.object(forKey: Keys.confirmMove) as? Bool ?? true
+        confirmBeforeDelete = defaults.object(forKey: Keys.confirmDelete) as? Bool ?? true
         if let raw = defaults.string(forKey: Keys.sortColumn),
            let column = SortColumn(rawValue: raw) {
             sortColumn = column

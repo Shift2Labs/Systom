@@ -154,16 +154,72 @@ enum FileOps {
         }
     }
 
-    /// Move items to the Trash (Finder-style Delete).
-    static func moveToTrash(_ sources: [URL]) throws {
+    /// Move items to the Trash (Finder-style Delete). Returns trash locations for Put Back.
+    @discardableResult
+    static func moveToTrash(_ sources: [URL]) throws -> [TrashedItem] {
         let fm = FileManager.default
+        var trashed: [TrashedItem] = []
         for source in sources {
             do {
-                try fm.trashItem(at: source, resultingItemURL: nil)
+                var resulting: NSURL?
+                try fm.trashItem(at: source, resultingItemURL: &resulting)
+                if let trashURL = resulting as URL? {
+                    trashed.append(
+                        TrashedItem(
+                            originalURL: source.standardizedFileURL,
+                            trashURL: trashURL.standardizedFileURL
+                        )
+                    )
+                }
             } catch {
                 throw FileOpsError.underlying(error)
             }
         }
+        return trashed
+    }
+
+    /// Restore trashed items to their original folders (unique name if taken).
+    @discardableResult
+    static func putBack(_ items: [TrashedItem]) throws -> [URL] {
+        let fm = FileManager.default
+        var restored: [URL] = []
+        for item in items {
+            let parent = item.originalURL.deletingLastPathComponent()
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: parent.path, isDirectory: &isDir), isDir.boolValue else {
+                throw FileOpsError.underlying(
+                    NSError(
+                        domain: NSCocoaErrorDomain,
+                        code: NSFileNoSuchFileError,
+                        userInfo: [
+                            NSLocalizedDescriptionKey:
+                                "Can’t put back “\(item.originalURL.lastPathComponent)” — original folder is gone."
+                        ]
+                    )
+                )
+            }
+            guard fm.fileExists(atPath: item.trashURL.path) else {
+                throw FileOpsError.underlying(
+                    NSError(
+                        domain: NSCocoaErrorDomain,
+                        code: NSFileNoSuchFileError,
+                        userInfo: [
+                            NSLocalizedDescriptionKey:
+                                "Can’t put back “\(item.originalURL.lastPathComponent)” — it’s no longer in Trash."
+                        ]
+                    )
+                )
+            }
+            let name = uniqueName(base: item.originalURL.lastPathComponent, in: parent)
+            let destination = parent.appendingPathComponent(name)
+            do {
+                try fm.moveItem(at: item.trashURL, to: destination)
+                restored.append(destination.standardizedFileURL)
+            } catch {
+                throw FileOpsError.underlying(error)
+            }
+        }
+        return restored
     }
 
     /// Move sources into `directory` (same-volume rename when possible).

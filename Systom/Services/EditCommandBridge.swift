@@ -16,25 +16,44 @@ final class EditCommandBridge: ObservableObject {
     @Published var canPaste = false
     @Published var canDelete = false
     @Published var canSelectAll = false
+    @Published var canUndoTrash = false
+    @Published var undoTitle = "Undo"
 
     var onCut: (() -> Void)?
     var onCopy: (() -> Void)?
     var onPaste: (() -> Void)?
     var onDelete: (() -> Void)?
     var onSelectAll: (() -> Void)?
+    var onUndo: (() -> Void)?
 
     func update(
         canCut: Bool,
         canCopy: Bool,
         canPaste: Bool,
         canDelete: Bool,
-        canSelectAll: Bool
+        canSelectAll: Bool,
+        canUndoTrash: Bool = false,
+        undoTitle: String = "Undo"
     ) {
         self.canCut = canCut
         self.canCopy = canCopy
         self.canPaste = canPaste
         self.canDelete = canDelete
         self.canSelectAll = canSelectAll
+        self.canUndoTrash = canUndoTrash
+        self.undoTitle = undoTitle
+    }
+
+    var canUndo: Bool {
+        if isTextInputActive {
+            return NSApp.keyWindow?.firstResponder?.undoManager?.canUndo ?? true
+        }
+        return canUndoTrash
+    }
+
+    var undoMenuTitle: String {
+        if isTextInputActive { return "Undo" }
+        return canUndoTrash ? undoTitle : "Undo"
     }
 
     /// Field editor, location bar, preview NSTextView, etc.
@@ -67,8 +86,17 @@ final class EditCommandBridge: ObservableObject {
     }
 
     func delete() {
-        // Don't route Delete to text — preview isn't editable; location bar uses ⌫ normally.
+        // ⌘⌫ is file Delete; don't trash while typing in preview / path / rename.
+        if isTextInputActive { return }
         if canDelete { onDelete?() }
+    }
+
+    func undo() {
+        if isTextInputActive {
+            NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+            return
+        }
+        if canUndoTrash { onUndo?() }
     }
 
     func selectAll() {

@@ -27,6 +27,12 @@ struct SystomApp: App {
                 .keyboardShortcut("s", modifiers: .command)
             }
 
+            CommandGroup(replacing: .undoRedo) {
+                Button(editCommands.undoMenuTitle) { editCommands.undo() }
+                    .keyboardShortcut("z", modifiers: .command)
+                    .disabled(!editCommands.canUndo)
+            }
+
             CommandGroup(replacing: .pasteboard) {
                 // Keep Cut/Copy/Paste/Select All enabled so ⌘C/⌘V reach text fields and
                 // the preview even when no files are selected. Actions decide file vs text.

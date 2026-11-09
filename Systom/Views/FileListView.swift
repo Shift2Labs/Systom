@@ -8,6 +8,7 @@ struct FileListView: View {
     @ObservedObject var launchers: LauncherStore
     @ObservedObject var preferences: AppPreferences
     @ObservedObject var moveCoordinator: FileMoveCoordinator
+    @ObservedObject private var undoStack = FileUndoStack.shared
 
     var onNewFile: () -> Void
     var onNewFolder: () -> Void
@@ -15,6 +16,7 @@ struct FileListView: View {
     var onPerformMove: ([URL], URL) -> Void
 
     @State private var selection: Set<URL> = []
+    @State private var pendingDelete: [URL]?
 
     private var nodes: [FileNode] {
         let raw = store.children(of: navigation.currentURL, hideHidden: navigation.hideHidden)
@@ -99,10 +101,39 @@ struct FileListView: View {
                     clipboard.cut(urls)
                 },
                 onPaste: paste,
-                onDelete: { delete(Array(selection)) },
+                onDelete: { requestDelete(Array(selection)) },
                 onSelectAll: selectAll
             )
         )
+        .alert(
+            "Move to Trash?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            )
+        ) {
+            Button("Move to Trash", role: .destructive) {
+                if let targets = pendingDelete {
+                    performDelete(targets)
+                }
+                pendingDelete = nil
+            }
+            Button("Trash and Don’t Ask") {
+                preferences.confirmBeforeDelete = false
+                if let targets = pendingDelete {
+                    performDelete(targets)
+                }
+                pendingDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingDelete = nil
+            }
+        } message: {
+            Text(deleteConfirmMessage())
+        }
+        .onChange(of: undoStack.canUndoTrash) { _, _ in
+            refreshEditCommandState()
+        }
     }
 
     private var tablePane: some View {
@@ -128,7 +159,7 @@ struct FileListView: View {
                 onCut: { urls in clipboard.cut(urls) },
                 onCopy: { urls in clipboard.copy(urls) },
                 onPaste: paste,
-                onDelete: delete,
+                onDelete: requestDelete,
                 onRename: rename,
                 onOpen: { url in navigation.openSelectionOrURL(url) },
                 onCopyPath: { urls in
@@ -165,8 +196,9 @@ struct FileListView: View {
             clipboard.copy(urls)
         }
         editBridge.onPaste = paste
-        editBridge.onDelete = { delete(Array(selection)) }
+        editBridge.onDelete = { requestDelete(Array(selection)) }
         editBridge.onSelectAll = selectAll
+        editBridge.onUndo = putBackLastTrash
     }
 
     private func refreshEditCommandState() {
@@ -176,7 +208,9 @@ struct FileListView: View {
             canCopy: hasSelection,
             canPaste: !clipboard.isEmpty,
             canDelete: hasSelection,
-            canSelectAll: !nodes.isEmpty
+            canSelectAll: !nodes.isEmpty,
+            canUndoTrash: undoStack.canUndoTrash,
+            undoTitle: undoStack.undoMenuTitle
         )
         wireEditCommands()
     }
@@ -211,11 +245,33 @@ struct FileListView: View {
         }
     }
 
-    private func delete(_ urls: [URL]) {
+    private func requestDelete(_ urls: [URL]) {
         let targets = urls.isEmpty ? Array(selection) : urls
         guard !targets.isEmpty else { return }
+        if preferences.confirmBeforeDelete {
+            pendingDelete = targets
+        } else {
+            performDelete(targets)
+        }
+    }
+
+    private func deleteConfirmMessage() -> String {
+        guard let pendingDelete else { return "" }
+        let count = pendingDelete.count
+        let names = pendingDelete.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
+        let more = count > 3 ? " and \(count - 3) more" : ""
+        if count == 1 {
+            return "Move “\(names)” to the Trash? You can Put Back with ⌘Z."
+        }
+        return "Move \(names)\(more) to the Trash? You can Put Back with ⌘Z."
+    }
+
+    private func performDelete(_ urls: [URL]) {
+        let targets = urls
+        guard !targets.isEmpty else { return }
         do {
-            try FileOps.moveToTrash(targets)
+            let trashed = try FileOps.moveToTrash(targets)
+            undoStack.recordTrash(trashed)
             if clipboard.mode == .cut {
                 clipboard.remove(urls: targets)
             }
@@ -223,8 +279,33 @@ struct FileListView: View {
             selection = Set(selection.filter { !gone.contains($0.standardizedFileURL) })
             navigation.selectedURLs = selection
             store.removeNodes(targets)
+            refreshEditCommandState()
         } catch {
             onError(error.localizedDescription)
+        }
+    }
+
+    private func putBackLastTrash() {
+        do {
+            let restored = try undoStack.putBack()
+            guard !restored.isEmpty else { return }
+            let parents = Set(restored.map { $0.deletingLastPathComponent().standardizedFileURL })
+            for parent in parents {
+                store.refresh(parent)
+            }
+            let current = navigation.currentURL.standardizedFileURL
+            let here = restored.filter {
+                $0.deletingLastPathComponent().standardizedFileURL == current
+            }
+            if !here.isEmpty {
+                selection = Set(here)
+                navigation.selectedURLs = selection
+            }
+            refreshEditCommandState()
+        } catch {
+            onError(error.localizedDescription)
+            undoStack.clear()
+            refreshEditCommandState()
         }
     }
 

@@ -105,9 +105,14 @@ struct SettingsView: View {
                         .font(.caption)
                 }
 
-                Section("Moving files") {
+                Section("Moving & deleting") {
                     Toggle("Confirm before move (drag & drop)", isOn: $preferences.confirmBeforeMove)
                     Text("When off, dropping files onto a folder moves them immediately.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Toggle("Confirm before delete", isOn: $preferences.confirmBeforeDelete)
+                    Text("When off, Delete / ⌘⌫ moves items to Trash immediately. ⌘Z puts them back.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
