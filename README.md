@@ -2,6 +2,9 @@
 
 A simple, developer-oriented Finder alternative for macOS. Fast directory browsing, a browser-like path bar, tree navigation, hidden files visible by default, and customizable “Open Here” launchers.
 
+<img width="1720" height="1042" alt="image" src="https://github.com/user-attachments/assets/714cab53-9dc8-4e96-bb85-4b214deb3dd6" />
+
+
 ## Requirements
 
 - macOS 14+
