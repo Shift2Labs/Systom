@@ -319,9 +319,10 @@ struct PreviewPanel: View {
 
     nonisolated private static func imageInfo(for url: URL) -> String? {
         guard let image = NSImage(contentsOf: url) else { return nil }
-        let size = image.size
-        let w = Int(size.width.rounded())
-        let h = Int(size.height.rounded())
+        // Report pixel dimensions; image.size is in points and depends on embedded DPI.
+        let rep = image.representations.max { $0.pixelsWide < $1.pixelsWide }
+        let w = rep.map { $0.pixelsWide } ?? Int(image.size.width.rounded())
+        let h = rep.map { $0.pixelsHigh } ?? Int(image.size.height.rounded())
         let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         return "\(w)×\(h) · \(byteString(bytes))"
     }
