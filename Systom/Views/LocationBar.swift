@@ -1,38 +1,120 @@
 import SwiftUI
 import AppKit
 
-/// Browser-like path field: edit + Enter commits, double-click selects all.
+/// Browser-like path field with clickable breadcrumbs above an editable path.
 struct LocationBar: View {
     @ObservedObject var navigation: NavigationState
     var onCommit: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "folder")
-                .foregroundStyle(.secondary)
-            PathTextField(
-                text: $navigation.pathText,
-                isInvalid: navigation.pathInvalid,
-                onSubmit: {
-                    navigation.commitPathText()
-                    onCommit()
-                },
-                onEscape: {
-                    navigation.resetPathText()
-                }
-            )
-            .frame(maxWidth: .infinity)
-            .frame(height: 24)
+        VStack(alignment: .leading, spacing: 6) {
+            breadcrumbs
 
-            Button {
-                navigation.copyCurrentPath()
-            } label: {
-                Image(systemName: "doc.on.doc")
+            HStack(spacing: 8) {
+                Image(systemName: "folder")
+                    .foregroundStyle(.secondary)
+                PathTextField(
+                    text: $navigation.pathText,
+                    isInvalid: navigation.pathInvalid,
+                    onSubmit: {
+                        navigation.commitPathText()
+                        onCommit()
+                    },
+                    onEscape: {
+                        navigation.resetPathText()
+                    }
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: 24)
+
+                Button {
+                    navigation.copyCurrentPath()
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .buttonStyle(.borderless)
+                .help("Copy path")
             }
-            .buttonStyle(.borderless)
-            .help("Copy path")
         }
     }
+
+    private var breadcrumbs: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 2) {
+                ForEach(Array(crumbs.enumerated()), id: \.element.id) { index, crumb in
+                    if index > 0 {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                            .padding(.horizontal, 1)
+                    }
+
+                    Button {
+                        guard !crumb.isCurrent else { return }
+                        navigation.navigate(to: crumb.url)
+                        onCommit()
+                    } label: {
+                        Text(crumb.title)
+                            .font(.system(size: 11, weight: crumb.isCurrent ? .semibold : .regular))
+                            .foregroundStyle(crumb.isCurrent ? Color.primary : Color.secondary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(crumb.isCurrent ? Color.primary.opacity(0.08) : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(crumb.isCurrent)
+                    .help(crumb.url.path)
+                }
+            }
+            .padding(.vertical, 1)
+        }
+    }
+
+    private var crumbs: [PathCrumb] {
+        let url = navigation.currentURL.standardizedFileURL
+        let components = url.pathComponents
+        guard !components.isEmpty else { return [] }
+
+        var built = URL(fileURLWithPath: "/")
+        var result: [PathCrumb] = []
+
+        for (index, component) in components.enumerated() {
+            let isLast = index == components.count - 1
+            if component == "/" {
+                result.append(
+                    PathCrumb(
+                        id: "/",
+                        title: "/",
+                        url: URL(fileURLWithPath: "/"),
+                        isCurrent: isLast
+                    )
+                )
+                continue
+            }
+            built = built.appendingPathComponent(component)
+            result.append(
+                PathCrumb(
+                    id: built.path,
+                    title: component,
+                    url: built.standardizedFileURL,
+                    isCurrent: isLast
+                )
+            )
+        }
+        return result
+    }
+}
+
+private struct PathCrumb: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let url: URL
+    let isCurrent: Bool
 }
 
 struct PathTextField: NSViewRepresentable {
