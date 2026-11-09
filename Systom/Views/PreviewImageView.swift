@@ -1,7 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Scrollable image preview with pinch/trackpad zoom and fit-to-width default.
+/// Scrollable image preview. Images are fit (whole image visible, centered, never
+/// upscaled) to the panel and stay fit as the panel resizes; pinch/trackpad zoom
+/// magnifies from there.
 struct PreviewImageView: NSViewRepresentable {
     var url: URL
 
@@ -16,15 +18,19 @@ struct PreviewImageView: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         scroll.allowsMagnification = true
-        scroll.minMagnification = 0.1
+        scroll.minMagnification = 1
         scroll.maxMagnification = 8
         scroll.backgroundColor = .textBackgroundColor
         scroll.drawsBackground = true
 
+        // The image view always matches the visible area at 1x magnification, so
+        // NSImageView handles fitting and centering; zoom enlarges it for scrolling.
         let imageView = NSImageView()
-        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.imageScaling = .scaleProportionallyDown
         imageView.imageAlignment = .alignCenter
         imageView.animates = true
+        imageView.autoresizingMask = [.width, .height]
+        imageView.frame = NSRect(origin: .zero, size: scroll.contentSize)
         scroll.documentView = imageView
 
         context.coordinator.scrollView = scroll
@@ -50,24 +56,9 @@ struct PreviewImageView: NSViewRepresentable {
             loadedURL = url
             guard let imageView, let scrollView else { return }
 
-            let image = NSImage(contentsOf: url)
-            imageView.image = image
-
-            if let image {
-                let size = image.size
-                imageView.frame = NSRect(origin: .zero, size: size)
-                // Fit width after layout.
-                DispatchQueue.main.async { [weak scrollView] in
-                    guard let scrollView, size.width > 0 else { return }
-                    let visible = scrollView.contentView.bounds.width
-                    if visible > 0 {
-                        let fit = min(1, visible / size.width)
-                        scrollView.magnification = fit
-                    }
-                }
-            } else {
-                imageView.frame = .zero
-            }
+            scrollView.magnification = 1
+            imageView.frame = NSRect(origin: .zero, size: scrollView.contentSize)
+            imageView.image = NSImage(contentsOf: url)
         }
     }
 }
