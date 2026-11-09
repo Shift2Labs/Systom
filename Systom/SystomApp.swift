@@ -20,6 +20,13 @@ struct SystomApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
 
+            CommandGroup(after: .newItem) {
+                Button("Save") {
+                    NotificationCenter.default.post(name: .systomSavePreview, object: nil)
+                }
+                .keyboardShortcut("s", modifiers: .command)
+            }
+
             CommandGroup(replacing: .pasteboard) {
                 // Keep Cut/Copy/Paste/Select All enabled so ⌘C/⌘V reach text fields and
                 // the preview even when no files are selected. Actions decide file vs text.
@@ -43,6 +50,18 @@ struct SystomApp: App {
             }
 
             CommandMenu("Go") {
+                Button("Back") {
+                    NotificationCenter.default.post(name: .systomGoBack, object: nil)
+                }
+                .keyboardShortcut("[", modifiers: .command)
+
+                Button("Forward") {
+                    NotificationCenter.default.post(name: .systomGoForward, object: nil)
+                }
+                .keyboardShortcut("]", modifiers: .command)
+
+                Divider()
+
                 Button("Enclosing Folder") {
                     NotificationCenter.default.post(name: .systomGoUp, object: nil)
                 }
@@ -82,7 +101,10 @@ struct SystomApp: App {
 
 extension Notification.Name {
     static let systomGoUp = Notification.Name("systom.goUp")
+    static let systomGoBack = Notification.Name("systom.goBack")
+    static let systomGoForward = Notification.Name("systom.goForward")
     static let systomToggleHidden = Notification.Name("systom.toggleHidden")
     static let systomTogglePreview = Notification.Name("systom.togglePreview")
     static let systomOpenSettings = Notification.Name("systom.openSettings")
+    static let systomSavePreview = Notification.Name("systom.savePreview")
 }

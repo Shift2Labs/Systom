@@ -229,6 +229,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .systomGoUp)) { _ in
             navigation.goUp()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomGoBack)) { _ in
+            navigation.goBack()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .systomGoForward)) { _ in
+            navigation.goForward()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .systomToggleHidden)) { _ in
             navigation.hideHidden.toggle()
         }

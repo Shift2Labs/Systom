@@ -1,17 +1,20 @@
 import AppKit
 import SwiftUI
 
-/// Selectable, copyable text preview backed by NSTextView so ⌘C works.
+/// Selectable text preview backed by NSTextView so ⌘C works.
+/// Optionally editable for save-back-to-disk workflows.
 struct PreviewTextView: NSViewRepresentable {
     var text: String
     var isMonospaced: Bool
-    /// Optional rich text (syntax highlight). When set, replaces plain `text` rendering.
+    /// Optional rich text (syntax highlight). Ignored while `isEditable` is true.
     var attributed: NSAttributedString?
     /// Changes when theme / highlight should refresh even if the plain string matches.
     var revision: String = ""
+    var isEditable: Bool = false
+    var onTextChange: ((String) -> Void)?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator()
+        Coordinator(onTextChange: onTextChange)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -23,10 +26,10 @@ struct PreviewTextView: NSViewRepresentable {
         scroll.drawsBackground = false
 
         let textView = NSTextView()
-        textView.isEditable = false
+        textView.isEditable = isEditable
         textView.isSelectable = true
-        textView.allowsUndo = false
-        textView.isRichText = true
+        textView.allowsUndo = true
+        textView.isRichText = !isEditable
         textView.importsGraphics = false
         textView.usesFindBar = true
         textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -45,6 +48,7 @@ struct PreviewTextView: NSViewRepresentable {
             width: scroll.contentSize.width,
             height: CGFloat.greatestFiniteMagnitude
         )
+        textView.delegate = context.coordinator
 
         scroll.documentView = textView
         context.coordinator.textView = textView
@@ -55,7 +59,17 @@ struct PreviewTextView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = context.coordinator.textView else { return }
+        context.coordinator.onTextChange = onTextChange
+        textView.isEditable = isEditable
+        textView.isRichText = !isEditable
+        textView.allowsUndo = isEditable
+
         let key = contentKey
+        // While the user is typing, don't reset contents from parent state.
+        if textView.window?.firstResponder == textView, isEditable {
+            context.coordinator.lastRevision = key
+            return
+        }
         guard context.coordinator.lastRevision != key else { return }
         context.coordinator.lastRevision = key
         let selected = textView.selectedRanges
@@ -66,11 +80,11 @@ struct PreviewTextView: NSViewRepresentable {
     }
 
     private var contentKey: String {
-        "\(revision)|\(attributed?.length ?? -1)|\(text.hashValue)"
+        "\(revision)|\(isEditable)|\(attributed?.length ?? -1)|\(text.hashValue)"
     }
 
     private func apply(to textView: NSTextView) {
-        if let attributed {
+        if !isEditable, let attributed {
             textView.textStorage?.setAttributedString(attributed)
         } else {
             textView.string = text
@@ -90,8 +104,18 @@ struct PreviewTextView: NSViewRepresentable {
         ]
     }
 
-    final class Coordinator {
+    final class Coordinator: NSObject, NSTextViewDelegate {
         weak var textView: NSTextView?
         var lastRevision: String?
+        var onTextChange: ((String) -> Void)?
+
+        init(onTextChange: ((String) -> Void)?) {
+            self.onTextChange = onTextChange
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView else { return }
+            onTextChange?(textView.string)
+        }
     }
 }

@@ -16,14 +16,28 @@ struct PreviewPanel: View {
     @State private var mediaKind: MediaKind?
     @State private var mediaInfo: String?
     @State private var isFormatting = false
+    @State private var isSaving = false
     @State private var errorText: String?
     @State private var isDirectory = false
     @State private var statusMessage: String?
     @State private var loadToken = UUID()
+    @State private var pendingURL: URL?
+    @State private var showDiscardConfirm = false
 
     private enum MediaKind {
         case image
         case pdf
+    }
+
+    private var isDirty: Bool {
+        guard mediaKind == nil,
+              let display = displayContent,
+              let disk = rawContent else { return false }
+        return display != disk
+    }
+
+    private var canEditText: Bool {
+        mediaKind == nil && rawContent != nil && !(isMarkdown && showRenderedMarkdown)
     }
 
     var body: some View {
@@ -35,22 +49,42 @@ struct PreviewPanel: View {
         }
         .background(Color(nsColor: .textBackgroundColor))
         .onChange(of: url) { _, newValue in
-            load(newValue)
+            requestLoad(newValue)
         }
         .onChange(of: preferences.previewFileRules) { _, _ in
-            load(url)
+            if !isDirty { load(url) }
         }
         .onChange(of: formatters.formatters) { _, _ in
-            load(url)
+            if !isDirty { load(url) }
         }
         .onAppear {
             load(url)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .systomSavePreview)) { _ in
+            saveToDisk()
+        }
+        .alert("Discard preview changes?", isPresented: $showDiscardConfirm) {
+            Button("Discard", role: .destructive) {
+                let next = pendingURL
+                pendingURL = nil
+                load(next)
+            }
+            Button("Save") {
+                let next = pendingURL
+                pendingURL = nil
+                saveToDisk(thenLoad: next)
+            }
+            Button("Cancel", role: .cancel) {
+                pendingURL = nil
+            }
+        } message: {
+            Text("You have unsaved preview edits. Save them to disk, discard, or cancel.")
         }
     }
 
     private var title: String {
         guard let url else { return "Preview" }
-        return url.lastPathComponent
+        return (isDirty ? "• " : "") + url.lastPathComponent
     }
 
     private var toolbar: some View {
@@ -85,6 +119,7 @@ struct PreviewPanel: View {
                 .frame(maxWidth: 160)
                 .labelsHidden()
                 .help("Toggle rendered Markdown vs raw source")
+                .disabled(isDirty && showRenderedMarkdown == false)
             }
 
             if activeFormatter != nil, rawContent != nil, mediaKind == nil {
@@ -98,8 +133,24 @@ struct PreviewPanel: View {
                         Text("Format")
                     }
                 }
-                .disabled(isFormatting)
+                .disabled(isFormatting || isSaving)
                 .help(activeFormatter.map { "Format with \($0.name)" } ?? "Format")
+            }
+
+            if isDirty {
+                Button {
+                    saveToDisk()
+                } label: {
+                    if isSaving {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text("Save")
+                    }
+                }
+                .disabled(isSaving)
+                .keyboardShortcut("s", modifiers: .command)
+                .help("Save preview changes to disk (⌘S)")
             }
 
             if mediaKind == nil, displayContent != nil || rawContent != nil {
@@ -139,20 +190,33 @@ struct PreviewPanel: View {
         } else if let url, mediaKind == .pdf {
             PreviewPDFView(url: url)
         } else if let rawContent {
-            if isMarkdown && showRenderedMarkdown {
+            if isMarkdown && showRenderedMarkdown && !isDirty {
                 MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
             } else {
                 let plain = displayContent ?? rawContent
                 PreviewTextView(
                     text: plain,
                     isMonospaced: true,
-                    attributed: highlightedContent(for: plain),
-                    revision: "\(appTheme.id)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")"
+                    attributed: canEditText ? nil : highlightedContent(for: plain),
+                    revision: "\(appTheme.id)-\(activeFormatter?.id.uuidString ?? "plain")-\(isDirty)-\(canEditText)",
+                    isEditable: canEditText,
+                    onTextChange: { newText in
+                        displayContent = newText
+                    }
                 )
             }
         } else {
             ProgressView("Loading…")
         }
+    }
+
+    private func requestLoad(_ newURL: URL?) {
+        if isDirty, newURL?.standardizedFileURL != url?.standardizedFileURL {
+            pendingURL = newURL
+            showDiscardConfirm = true
+            return
+        }
+        load(newURL)
     }
 
     private func highlightedContent(for text: String) -> NSAttributedString? {
@@ -176,7 +240,29 @@ struct PreviewPanel: View {
                     fileURL: fileURL
                 )
                 displayContent = formatted
-                flashStatus("Formatted · \(formatter.name)")
+                if isMarkdown { showRenderedMarkdown = false }
+                flashStatus("Formatted · \(formatter.name) — Save to keep")
+            } catch {
+                flashStatus(error.localizedDescription)
+            }
+        }
+    }
+
+    private func saveToDisk(thenLoad next: URL? = nil) {
+        guard let fileURL = url,
+              let text = displayContent ?? rawContent,
+              !isSaving else { return }
+        isSaving = true
+        Task { @MainActor in
+            defer { isSaving = false }
+            do {
+                try text.write(to: fileURL, atomically: true, encoding: .utf8)
+                rawContent = text
+                displayContent = text
+                flashStatus("Saved")
+                if let next {
+                    load(next)
+                }
             } catch {
                 flashStatus(error.localizedDescription)
             }
@@ -185,7 +271,7 @@ struct PreviewPanel: View {
 
     private func copyAll() {
         let text: String
-        if isMarkdown && showRenderedMarkdown {
+        if isMarkdown && showRenderedMarkdown && !isDirty {
             text = rawContent ?? ""
         } else {
             text = displayContent ?? rawContent ?? ""
@@ -217,9 +303,11 @@ struct PreviewPanel: View {
         mediaKind = nil
         mediaInfo = nil
         isFormatting = false
+        isSaving = false
         isDirectory = false
         statusMessage = nil
         showRenderedMarkdown = true
+        pendingURL = nil
 
         guard let url else { return }
 
