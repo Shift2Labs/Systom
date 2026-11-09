@@ -12,6 +12,7 @@ struct FileContextActions {
     var onCopy: ([URL]) -> Void
     var onPaste: () -> Void
     var onDelete: ([URL]) -> Void
+    var onRename: (URL, String) -> Void
     var onOpen: (URL) -> Void
     var onCopyPath: ([URL]) -> Void
     var onRunLauncher: (Launcher, URL) -> Void
@@ -68,6 +69,9 @@ struct FileTableView: NSViewRepresentable {
         table.onHeaderClick = { [weak coordinator = context.coordinator] columnIndex in
             coordinator?.headerClicked(columnIndex)
         }
+        table.onReturnKey = { [weak coordinator = context.coordinator] in
+            coordinator?.beginRenameForSelection()
+        }
 
         for column in Self.makeColumns() {
             table.addTableColumn(column)
@@ -94,6 +98,14 @@ struct FileTableView: NSViewRepresentable {
         let countChanged = oldIDs.count != newIDs.count
         let idsChanged = oldIDs != newIDs
         let sortChanged = previousSort != (sortColumn, sortAscending)
+
+        // Don't blow away an in-progress inline rename.
+        if context.coordinator.isRenaming {
+            if selection != oldSelection {
+                context.coordinator.applySelection(selection, to: table)
+            }
+            return
+        }
 
         if idsChanged || sortChanged {
             table.reloadData()
@@ -133,13 +145,17 @@ struct FileTableView: NSViewRepresentable {
         return [name, size, modified]
     }
 
-    final class Coordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource {
+    final class Coordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
         var parent: FileTableView
         var nodes: [FileNode] = []
         weak var tableView: NSTableView?
         weak var scrollView: NSScrollView?
         private var applyingSelection = false
         var lastAppliedSelection: Set<URL> = []
+        private(set) var isRenaming = false
+        private var renameURL: URL?
+        private var renameOriginalName: String?
+        private weak var renameField: NSTextField?
 
         private static let dateFormatter: DateFormatter = {
             let f = DateFormatter()
@@ -198,11 +214,20 @@ struct FileTableView: NSViewRepresentable {
                     systemSymbolName: node.isDirectory ? "folder.fill" : "doc",
                     accessibilityDescription: nil
                 )
-                cell.textField?.stringValue = node.name
+                // Don't clobber the field mid-rename.
+                if !(isRenaming && renameURL == node.url) {
+                    cell.textField?.stringValue = node.name
+                    cell.textField?.isEditable = false
+                    cell.textField?.isBordered = false
+                    cell.textField?.drawsBackground = false
+                }
                 cell.textField?.textColor = isCut
                     ? .tertiaryLabelColor
                     : (node.isHidden ? .secondaryLabelColor : .labelColor)
                 cell.textField?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+                cell.textField?.delegate = self
+                cell.textField?.target = self
+                cell.textField?.action = #selector(renameFieldAction(_:))
             case "size":
                 cell.imageView?.image = nil
                 if let size = node.size {
@@ -373,6 +398,10 @@ struct FileTableView: NSViewRepresentable {
 
             if let first = targets.first {
                 menu.addItem(menuItem("Open", action: #selector(ctxOpen(_:)), represented: first))
+                let renameItem = menuItem("Rename", action: #selector(ctxRename(_:)), key: "\r")
+                renameItem.isEnabled = targets.count == 1
+                renameItem.keyEquivalentModifierMask = []
+                menu.addItem(renameItem)
                 menu.addItem(.separator())
             }
 
@@ -455,8 +484,118 @@ struct FileTableView: NSViewRepresentable {
             }
         }
 
+        @objc func ctxRename(_ sender: Any?) {
+            beginRenameForSelection()
+        }
+
         @objc func ctxNewFile(_ sender: Any?) { parent.contextActions.onNewFile() }
         @objc func ctxNewFolder(_ sender: Any?) { parent.contextActions.onNewFolder() }
+
+        func beginRenameForSelection() {
+            guard !isRenaming else { return }
+            let url: URL?
+            if parent.selection.count == 1 {
+                url = parent.selection.first
+            } else if contextTargets.count == 1 {
+                url = contextTargets.first
+            } else {
+                url = nil
+            }
+            guard let url,
+                  let row = nodes.firstIndex(where: { $0.url == url }),
+                  let table = tableView else { return }
+
+            parent.selection = [url]
+            applySelection([url], to: table)
+
+            let nameColumn = table.column(withIdentifier: .init("name"))
+            guard nameColumn >= 0 else { return }
+            table.scrollRowToVisible(row)
+            guard let cell = table.view(atColumn: nameColumn, row: row, makeIfNecessary: true) as? NSTableCellView,
+                  let field = cell.textField else { return }
+
+            isRenaming = true
+            renameURL = url
+            renameOriginalName = nodes[row].name
+            renameField = field
+            field.isEditable = true
+            field.isBordered = true
+            field.drawsBackground = true
+            field.backgroundColor = .textBackgroundColor
+            field.stringValue = nodes[row].name
+            table.window?.makeFirstResponder(field)
+            if let editor = field.currentEditor() {
+                // Select stem for files with extensions; whole name for folders / dotfiles.
+                let name = nodes[row].name
+                if !nodes[row].isDirectory,
+                   let dot = name.lastIndex(of: "."),
+                   dot != name.startIndex {
+                    let stemEnd = name.distance(from: name.startIndex, to: dot)
+                    editor.selectedRange = NSRange(location: 0, length: stemEnd)
+                } else {
+                    field.selectText(nil)
+                }
+            } else {
+                field.selectText(nil)
+            }
+        }
+
+        @objc func renameFieldAction(_ sender: Any?) {
+            commitRename(save: true)
+        }
+
+        func controlTextDidEndEditing(_ obj: Notification) {
+            guard isRenaming else { return }
+            // NSTextMovement from userInfo: Return commits, Escape cancels via cancelOperation.
+            let movement = (obj.userInfo?["NSTextMovement"] as? Int) ?? 0
+            if movement == NSTextMovement.cancel.rawValue {
+                commitRename(save: false)
+            } else {
+                commitRename(save: true)
+            }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+                commitRename(save: false)
+                return true
+            }
+            return false
+        }
+
+        private func commitRename(save: Bool) {
+            guard isRenaming, let url = renameURL, let field = renameField else {
+                endRenameUI()
+                return
+            }
+            let newName = field.stringValue
+            let original = renameOriginalName ?? ""
+            endRenameUI()
+
+            guard save else {
+                field.stringValue = original
+                tableView?.window?.makeFirstResponder(tableView)
+                return
+            }
+            let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || trimmed == original {
+                field.stringValue = original
+                tableView?.window?.makeFirstResponder(tableView)
+                return
+            }
+            parent.contextActions.onRename(url, trimmed)
+            tableView?.window?.makeFirstResponder(tableView)
+        }
+
+        private func endRenameUI() {
+            renameField?.isEditable = false
+            renameField?.isBordered = false
+            renameField?.drawsBackground = false
+            isRenaming = false
+            renameURL = nil
+            renameOriginalName = nil
+            renameField = nil
+        }
 
         @objc func ctxCut(_ sender: Any?) {
             parent.contextActions.onCut(contextTargets)
@@ -489,9 +628,12 @@ struct FileTableView: NSViewRepresentable {
             let cell = NSTableCellView()
             cell.identifier = identifier
 
-            let text = NSTextField(labelWithString: "")
+            let text = NSTextField(string: "")
             text.drawsBackground = false
             text.isBordered = false
+            text.isEditable = false
+            text.isSelectable = true
+            text.focusRingType = .default
             text.lineBreakMode = .byTruncatingMiddle
             text.translatesAutoresizingMaskIntoConstraints = false
             cell.addSubview(text)
@@ -527,6 +669,17 @@ struct FileTableView: NSViewRepresentable {
 private final class ContextMenuTableView: NSTableView {
     var menuProvider: ((Int) -> NSMenu?)?
     var onHeaderClick: ((Int) -> Void)?
+    var onReturnKey: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        // Return / Enter → rename (Finder-like), when not already editing.
+        if event.keyCode == 36 || event.keyCode == 76,
+           !(window?.firstResponder is NSText) {
+            onReturnKey?()
+            return
+        }
+        super.keyDown(with: event)
+    }
 
     override var headerView: NSTableHeaderView? {
         get { super.headerView }

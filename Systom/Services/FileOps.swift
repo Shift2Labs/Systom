@@ -125,6 +125,35 @@ enum FileOps {
         return created
     }
 
+    /// Rename a file or folder within its parent directory. Returns the new URL.
+    @discardableResult
+    static func renameItem(at url: URL, to newName: String) throws -> URL {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw FileOpsError.emptyName }
+        if trimmed.contains("/") || trimmed == "." || trimmed == ".." {
+            throw FileOpsError.underlying(
+                NSError(domain: NSPOSIXErrorDomain, code: Int(EINVAL), userInfo: [
+                    NSLocalizedDescriptionKey: "Invalid name."
+                ])
+            )
+        }
+
+        let source = url.standardizedFileURL
+        let destination = source.deletingLastPathComponent().appendingPathComponent(trimmed).standardizedFileURL
+        if destination.path == source.path {
+            return source
+        }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            throw FileOpsError.alreadyExists(trimmed)
+        }
+        do {
+            try FileManager.default.moveItem(at: source, to: destination)
+            return destination
+        } catch {
+            throw FileOpsError.underlying(error)
+        }
+    }
+
     /// Move items to the Trash (Finder-style Delete).
     static func moveToTrash(_ sources: [URL]) throws {
         let fm = FileManager.default

@@ -96,6 +96,35 @@ final class DirectoryStore: ObservableObject {
         }
     }
 
+    /// Update caches after a same-folder rename without wiping the whole tree.
+    func noteRenamed(from oldURL: URL, to newURL: URL) {
+        let old = standardized(oldURL)
+        let new = standardized(newURL)
+        let parent = standardized(old.deletingLastPathComponent())
+
+        if expandedURLs.contains(old) {
+            expandedURLs.remove(old)
+            expandedURLs.insert(new)
+        }
+        if let nested = childrenByParent.removeValue(forKey: old) {
+            childrenByParent[new] = nested
+        }
+        errorsByURL[old] = nil
+
+        if var kids = childrenByParent[parent] {
+            if let index = kids.firstIndex(where: { standardized($0.url) == old }) {
+                if let values = try? new.resourceValues(forKeys: Set(keys)) {
+                    kids[index] = FileNode.from(url: new, resourceValues: values)
+                } else {
+                    kids.remove(at: index)
+                }
+                childrenByParent[parent] = kids
+            }
+        }
+        // Soft refresh parent for truth (watcher may also fire).
+        refresh(parent)
+    }
+
     /// After a move: drop sources from old parents and refresh destination if cached.
     func noteMoved(sources: [URL], to destination: URL, alsoRefresh currentURL: URL? = nil) {
         removeNodes(sources)

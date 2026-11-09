@@ -129,6 +129,7 @@ struct FileListView: View {
                 onCopy: { urls in clipboard.copy(urls) },
                 onPaste: paste,
                 onDelete: delete,
+                onRename: rename,
                 onOpen: { url in navigation.openSelectionOrURL(url) },
                 onCopyPath: { urls in
                     let text = urls.map(\.path).joined(separator: "\n")
@@ -224,6 +225,21 @@ struct FileListView: View {
             store.removeNodes(targets)
         } catch {
             onError(error.localizedDescription)
+        }
+    }
+
+    private func rename(_ url: URL, to newName: String) {
+        do {
+            let newURL = try FileOps.renameItem(at: url, to: newName)
+            store.noteRenamed(from: url, to: newURL)
+            selection = [newURL]
+            navigation.selectedURLs = selection
+            if clipboard.cutURLs.contains(url.standardizedFileURL) {
+                clipboard.remove(urls: [url])
+            }
+        } catch {
+            onError(error.localizedDescription)
+            store.refresh(navigation.currentURL)
         }
     }
 }
