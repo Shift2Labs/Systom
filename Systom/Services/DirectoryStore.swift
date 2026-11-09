@@ -17,6 +17,16 @@ final class DirectoryStore: ObservableObject {
         .isSymbolicLinkKey,
     ]
 
+    /// Folder shown in the detail list — always watched for external I/O.
+    private var primaryWatchedURL: URL?
+    private let watcher = DirectoryWatcher()
+
+    init() {
+        watcher.onChange = { [weak self] url in
+            self?.handleWatchedChange(url)
+        }
+    }
+
     func children(of url: URL, hideHidden: Bool) -> [FileNode] {
         let all = childrenByParent[standardized(url)] ?? []
         if hideHidden {
@@ -43,6 +53,16 @@ final class DirectoryStore: ObservableObject {
         } else {
             expandedURLs.remove(key)
         }
+        syncWatches()
+    }
+
+    /// Keep the detail list’s folder (and expanded tree folders) live-watched.
+    func setPrimaryWatchedURL(_ url: URL?) {
+        primaryWatchedURL = url.map { standardized($0) }
+        if let primaryWatchedURL {
+            loadChildren(of: primaryWatchedURL)
+        }
+        syncWatches()
     }
 
     func invalidate(_ url: URL) {
@@ -127,6 +147,31 @@ final class DirectoryStore: ObservableObject {
 
     func refresh(_ url: URL) {
         loadChildren(of: url, force: true)
+    }
+
+    private func syncWatches() {
+        var urls = expandedURLs
+        if let primaryWatchedURL {
+            urls.insert(primaryWatchedURL)
+        }
+        // Only watch paths that still exist as directories.
+        let existing = Set(urls.filter { url in
+            var isDir: ObjCBool = false
+            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
+        })
+        watcher.setWatchedURLs(existing)
+    }
+
+    private func handleWatchedChange(_ url: URL) {
+        let key = standardized(url)
+        // Soft-refresh if we care about this folder (cached, expanded, or primary).
+        if key == primaryWatchedURL
+            || expandedURLs.contains(key)
+            || childrenByParent[key] != nil {
+            refresh(key)
+        }
+        // Directory may have been deleted/renamed — rebuild watch set.
+        syncWatches()
     }
 
     private func standardized(_ url: URL) -> URL {
