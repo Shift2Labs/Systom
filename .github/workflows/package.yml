@@ -29,7 +29,22 @@ jobs:
       - name: Check
         run: ./scripts/check.sh
 
+      - name: Import Developer ID certificate
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
+        run: ./scripts/import-apple-cert.sh
+
       - name: Package DMG
+        env:
+          # DEVELOPER_ID_APPLICATION comes from import step via GITHUB_ENV when cert secrets are set.
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # Release tags must be Developer ID signed + notarized.
+          RELEASE_REQUIRE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+          NOTARIZE: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
         run: ./scripts/package-dmg.sh
 
       - name: Upload DMG artifact

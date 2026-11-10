@@ -17,15 +17,15 @@ You do **not** need Xcode to use Systom.
 
 ### Gatekeeper note
 
-Current release builds are typically **ad-hoc signed** (not Developer ID + notarized yet — tracked in [#5](https://github.com/kbrowns/Systom/issues/5)). The first launch may show *“Apple cannot check it for malicious software.”*
+**Signed + notarized** release tags open without Gatekeeper warnings once CI secrets are configured (see below). Older or ad-hoc builds may still show *“Apple cannot check it for malicious software.”*
 
-To open anyway:
+To open an ad-hoc build anyway:
 
 1. Right-click (or Control-click) **Systom.app**
 2. Choose **Open**
 3. Confirm **Open** in the dialog
 
-After that, normal double-clicks work. Proper Developer ID signing and notarization will remove this step.
+After that, normal double-clicks work.
 
 ### Full Disk Access
 
@@ -113,7 +113,18 @@ export DEVELOPER_ID_APPLICATION="Developer ID Application: Your Name (TEAMID)"
 ./scripts/package-dmg.sh
 ```
 
-Notarization (`xcrun notarytool`) and CI stapling are follow-ons — see [#5](https://github.com/kbrowns/Systom/issues/5).
+To notarize and staple locally as well:
+
+```bash
+export DEVELOPER_ID_APPLICATION="Developer ID Application: Your Name (TEAMID)"
+export NOTARIZE=1
+export APPLE_API_KEY_PATH="$HOME/AuthKey_XXXXXXXX.p8"
+export APPLE_API_KEY_ID="XXXXXXXX"
+export APPLE_API_ISSUER="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+./scripts/package-dmg.sh
+```
+
+`v*` tag builds in CI **require** Developer ID signing and notarization — they fail loudly if secrets are missing.
 
 ## CI (GitHub Actions)
 
@@ -121,8 +132,29 @@ Workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
 
 | Trigger | Behavior |
 | --- | --- |
-| Push / PR to `main` | Build DMG, upload as artifact |
-| Tag `v*` (e.g. `v1.2.0`) | Same, plus attach DMG to a GitHub Release |
+| Push / PR to `main` | Build DMG (Developer ID when secrets present, else ad-hoc), upload artifact |
+| Tag `v*` (e.g. `v1.2.0`) | Sign + notarize + staple, attach DMG to a GitHub Release |
 | Manual | **Actions → Package DMG → Run workflow** |
+
+### Required secrets (for signed / notarized releases)
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_CERTIFICATE_BASE64` | base64 of Developer ID Application `.p12` (cert + private key) |
+| `APPLE_CERTIFICATE_PASSWORD` | `.p12` export password |
+| `DEVELOPER_ID_APPLICATION` | `Developer ID Application: Name (TEAMID)` (optional if detectable from the `.p12`) |
+| `APPLE_API_KEY_BASE64` | base64 of App Store Connect API `.p8` |
+| `APPLE_API_KEY_ID` | API Key ID |
+| `APPLE_API_ISSUER` | Issuer ID |
+
+```bash
+# Example: set from a local machine that has the exported materials
+base64 -i DeveloperID.p12 | gh secret set APPLE_CERTIFICATE_BASE64
+gh secret set APPLE_CERTIFICATE_PASSWORD   # paste when prompted
+gh secret set DEVELOPER_ID_APPLICATION --body "Developer ID Application: Your Name (TEAMID)"
+base64 -i AuthKey_XXXXXXXX.p8 | gh secret set APPLE_API_KEY_BASE64
+gh secret set APPLE_API_KEY_ID --body "XXXXXXXX"
+gh secret set APPLE_API_ISSUER --body "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+```
 
 Requires a GitHub remote with Actions enabled. On this machine, package with `./scripts/package-dmg.sh` anytime.
