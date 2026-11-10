@@ -71,8 +71,15 @@ struct FileListView: View {
                     filterBar
                     Divider()
                     HSplitView {
-                        tablePane
-                            .frame(minWidth: 320)
+                        Group {
+                            switch preferences.fileViewMode {
+                            case .list:
+                                tablePane
+                            case .icons:
+                                iconPane
+                            }
+                        }
+                        .frame(minWidth: 320)
 
                         if preferences.showPreviewPanel {
                             PreviewPanel(url: previewURL)
@@ -195,6 +202,16 @@ struct FileListView: View {
 
     private var filterBar: some View {
         HStack(spacing: 8) {
+            Picker("View", selection: $preferences.fileViewMode) {
+                ForEach(AppPreferences.FileViewMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 160)
+            .labelsHidden()
+            .accessibilityLabel("View mode")
+
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .foregroundStyle(.secondary)
             TextField("Filter by name", text: $nameFilter)
@@ -222,6 +239,35 @@ struct FileListView: View {
         .background(.bar)
     }
 
+    private var sharedContextActions: FileContextActions {
+        FileContextActions(
+            currentDirectory: navigation.currentURL,
+            launchers: launchers.launchers,
+            canPaste: !clipboard.isEmpty,
+            cutURLs: clipboard.cutURLs,
+            onNewFile: onNewFile,
+            onNewFolder: onNewFolder,
+            onCut: { urls in clipboard.cut(urls) },
+            onCopy: { urls in clipboard.copy(urls) },
+            onPaste: paste,
+            onDelete: requestDelete,
+            onDuplicate: duplicate,
+            onGetInfo: { urls in infoURLs = urls },
+            onCompress: compress,
+            onExtract: extractArchives,
+            onRename: rename,
+            onOpen: { url in navigation.openSelectionOrURL(url) },
+            onCopyPath: { urls in
+                let text = urls.map(\.path).joined(separator: "\n")
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            },
+            onRunLauncher: { launcher, target in
+                launchers.run(launcher, at: target)
+            }
+        )
+    }
+
     private var tablePane: some View {
         FileTableView(
             nodes: nodes,
@@ -235,32 +281,20 @@ struct FileListView: View {
                 preferences.toggleSort(column: column)
             },
             onMoveRequest: requestMove,
-            contextActions: FileContextActions(
-                currentDirectory: navigation.currentURL,
-                launchers: launchers.launchers,
-                canPaste: !clipboard.isEmpty,
-                cutURLs: clipboard.cutURLs,
-                onNewFile: onNewFile,
-                onNewFolder: onNewFolder,
-                onCut: { urls in clipboard.cut(urls) },
-                onCopy: { urls in clipboard.copy(urls) },
-                onPaste: paste,
-                onDelete: requestDelete,
-                onDuplicate: duplicate,
-                onGetInfo: { urls in infoURLs = urls },
-                onCompress: compress,
-                onExtract: extractArchives,
-                onRename: rename,
-                onOpen: { url in navigation.openSelectionOrURL(url) },
-                onCopyPath: { urls in
-                    let text = urls.map(\.path).joined(separator: "\n")
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(text, forType: .string)
-                },
-                onRunLauncher: { launcher, target in
-                    launchers.run(launcher, at: target)
-                }
-            )
+            contextActions: sharedContextActions
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var iconPane: some View {
+        FileIconView(
+            nodes: nodes,
+            selection: $selection,
+            onActivate: { url in
+                navigation.openSelectionOrURL(url)
+            },
+            onMoveRequest: requestMove,
+            contextActions: sharedContextActions
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

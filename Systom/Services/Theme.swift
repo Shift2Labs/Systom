@@ -35,17 +35,17 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 }
 
 /// Syntax colors for structured-file preview highlighting.
-/// Hex strings keep themes serializable / customizable later.
-struct SyntaxPalette: Equatable, Hashable {
-    let text: String
-    let keyword: String
-    let string: String
-    let number: String
-    let comment: String
-    let punctuation: String
-    let key: String
-    let tag: String
-    let attribute: String
+/// Hex strings keep themes serializable / user-customizable.
+struct SyntaxPalette: Equatable, Hashable, Codable {
+    var text: String
+    var keyword: String
+    var string: String
+    var number: String
+    var comment: String
+    var punctuation: String
+    var key: String
+    var tag: String
+    var attribute: String
 
     func nsColor(_ hex: String) -> NSColor {
         Self.color(from: hex)
@@ -61,6 +61,11 @@ struct SyntaxPalette: Equatable, Hashable {
     var tagColor: NSColor { nsColor(tag) }
     var attributeColor: NSColor { nsColor(attribute) }
 
+    /// Stable token used to invalidate preview attributed strings when colors change.
+    var revisionToken: String {
+        [text, keyword, string, number, comment, punctuation, key, tag, attribute].joined(separator: "|")
+    }
+
     static func color(from hex: String) -> NSColor {
         var value = hex.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.hasPrefix("#") { value.removeFirst() }
@@ -71,6 +76,21 @@ struct SyntaxPalette: Equatable, Hashable {
         let g = CGFloat((int >> 8) & 0xFF) / 255
         let b = CGFloat(int & 0xFF) / 255
         return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+    }
+
+    static func hex(from color: NSColor) -> String {
+        let rgb = color.usingColorSpace(.sRGB) ?? color
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        rgb.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(
+            format: "#%02X%02X%02X",
+            Int((r * 255).rounded()),
+            Int((g * 255).rounded()),
+            Int((b * 255).rounded())
+        )
     }
 }
 
@@ -88,9 +108,15 @@ struct AppTheme: Identifiable, Equatable, Hashable {
     let codeBackground: String
     let link: String
     let quote: String
-    let syntax: SyntaxPalette
+    var syntax: SyntaxPalette
 
     var colorScheme: ColorScheme { isDark ? .dark : .light }
+
+    func withSyntax(_ palette: SyntaxPalette) -> AppTheme {
+        var copy = self
+        copy.syntax = palette
+        return copy
+    }
 }
 
 enum ThemeCatalog {
@@ -159,6 +185,18 @@ enum ThemeCatalog {
             return systemScheme == .dark ? dark : light
         }
     }
+
+    static func resolve(
+        mode: AppearanceMode,
+        systemScheme: ColorScheme,
+        syntaxOverrides: [String: SyntaxPalette]
+    ) -> AppTheme {
+        let base = resolve(mode: mode, systemScheme: systemScheme)
+        if let override = syntaxOverrides[base.id] {
+            return base.withSyntax(override)
+        }
+        return base
+    }
 }
 
 private struct AppThemeKey: EnvironmentKey {
@@ -206,7 +244,8 @@ private struct ThemeEnvironment<Content: View>: View {
             .appTheme(
                 ThemeCatalog.resolve(
                     mode: preferences.appearanceMode,
-                    systemScheme: colorScheme
+                    systemScheme: colorScheme,
+                    syntaxOverrides: preferences.syntaxPaletteOverrides
                 )
             )
     }

@@ -19,12 +19,30 @@ final class AppPreferences: ObservableObject {
 
     typealias SortColumn = FileSort.Column
 
+    enum FileViewMode: String, CaseIterable, Identifiable {
+        case list
+        case icons
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .list: return "List"
+            case .icons: return "Icons"
+            }
+        }
+    }
+
     @Published var sortColumn: SortColumn {
         didSet { defaults.set(sortColumn.rawValue, forKey: Keys.sortColumn) }
     }
 
     @Published var sortAscending: Bool {
         didSet { defaults.set(sortAscending, forKey: Keys.sortAscending) }
+    }
+
+    @Published var fileViewMode: FileViewMode {
+        didSet { defaults.set(fileViewMode.rawValue, forKey: Keys.fileViewMode) }
     }
 
     @Published var appearanceMode: AppearanceMode {
@@ -39,6 +57,11 @@ final class AppPreferences: ObservableObject {
         didSet { savePreviewFileRules() }
     }
 
+    /// Per-theme (`light` / `dark`) syntax palette overrides. Missing key → catalog default.
+    @Published var syntaxPaletteOverrides: [String: SyntaxPalette] {
+        didSet { saveSyntaxPaletteOverrides() }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -47,8 +70,10 @@ final class AppPreferences: ObservableObject {
         static let confirmDelete = "systom.confirmBeforeDelete"
         static let sortColumn = "systom.sortColumn"
         static let sortAscending = "systom.sortAscending"
+        static let fileViewMode = "systom.fileViewMode"
         static let appearanceMode = "systom.appearanceMode"
         static let previewFileRules = "systom.previewFileRules"
+        static let syntaxPaletteOverrides = "systom.syntaxPaletteOverrides"
     }
 
     init() {
@@ -62,6 +87,12 @@ final class AppPreferences: ObservableObject {
             sortColumn = .name
         }
         sortAscending = defaults.object(forKey: Keys.sortAscending) as? Bool ?? true
+        if let raw = defaults.string(forKey: Keys.fileViewMode),
+           let mode = FileViewMode(rawValue: raw) {
+            fileViewMode = mode
+        } else {
+            fileViewMode = .list
+        }
         if let raw = defaults.string(forKey: Keys.appearanceMode),
            let mode = AppearanceMode(rawValue: raw) {
             appearanceMode = mode
@@ -69,7 +100,24 @@ final class AppPreferences: ObservableObject {
             appearanceMode = .system
         }
         previewFileRules = Self.loadPreviewFileRules(from: defaults)
+        syntaxPaletteOverrides = Self.loadSyntaxPaletteOverrides(from: defaults)
         AppearanceApplier.apply(appearanceMode)
+    }
+
+    func syntaxPalette(forThemeID id: String, default defaultPalette: SyntaxPalette) -> SyntaxPalette {
+        syntaxPaletteOverrides[id] ?? defaultPalette
+    }
+
+    func setSyntaxPalette(_ palette: SyntaxPalette, forThemeID id: String) {
+        syntaxPaletteOverrides[id] = palette
+    }
+
+    func resetSyntaxPalette(forThemeID id: String) {
+        syntaxPaletteOverrides[id] = nil
+    }
+
+    func resetAllSyntaxPalettes() {
+        syntaxPaletteOverrides = [:]
     }
 
     func toggleSort(column: SortColumn) {
@@ -123,5 +171,18 @@ final class AppPreferences: ObservableObject {
             return []
         }
         return rules
+    }
+
+    private func saveSyntaxPaletteOverrides() {
+        guard let data = try? JSONEncoder().encode(syntaxPaletteOverrides) else { return }
+        defaults.set(data, forKey: Keys.syntaxPaletteOverrides)
+    }
+
+    private static func loadSyntaxPaletteOverrides(from defaults: UserDefaults) -> [String: SyntaxPalette] {
+        guard let data = defaults.data(forKey: Keys.syntaxPaletteOverrides),
+              let map = try? JSONDecoder().decode([String: SyntaxPalette].self, from: data) else {
+            return [:]
+        }
+        return map
     }
 }

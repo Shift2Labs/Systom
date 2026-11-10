@@ -11,6 +11,8 @@ enum SystomLogicTests {
         testFileSortByName()
         testPreviewRuleMatching()
         testAccessErrorPermission()
+        testFileNodeKindAndAccessibility()
+        testVersionCompare()
         if failures == 0 {
             print("All tests passed.")
         } else {
@@ -48,7 +50,10 @@ enum SystomLogicTests {
             modified: nil,
             isHidden: false,
             isSymbolicLink: false,
-            symbolicLinkDestination: nil
+            symbolicLinkDestination: nil,
+            kind: "Folder",
+            isUbiquitous: false,
+            cloudDownloadState: .local
         )
         let file = FileNode(
             url: URL(fileURLWithPath: "/tmp/a.txt"),
@@ -58,7 +63,10 @@ enum SystomLogicTests {
             modified: nil,
             isHidden: false,
             isSymbolicLink: false,
-            symbolicLinkDestination: nil
+            symbolicLinkDestination: nil,
+            kind: "Text",
+            isUbiquitous: false,
+            cloudDownloadState: .local
         )
         let sorted = FileSort.sorted([file, dir], by: FileSort.Column.name, ascending: true)
         expect(sorted.first?.isDirectory == true, "directories sort before files")
@@ -73,7 +81,10 @@ enum SystomLogicTests {
             modified: nil,
             isHidden: false,
             isSymbolicLink: false,
-            symbolicLinkDestination: nil
+            symbolicLinkDestination: nil,
+            kind: "Document",
+            isUbiquitous: false,
+            cloudDownloadState: .local
         )
         let b = FileNode(
             url: URL(fileURLWithPath: "/tmp/a"),
@@ -83,7 +94,10 @@ enum SystomLogicTests {
             modified: nil,
             isHidden: false,
             isSymbolicLink: false,
-            symbolicLinkDestination: nil
+            symbolicLinkDestination: nil,
+            kind: "Document",
+            isUbiquitous: false,
+            cloudDownloadState: .local
         )
         let asc = FileSort.sorted([a, b], by: .name, ascending: true)
         expect(asc.map(\.name) == ["a", "b"], "name ascending")
@@ -119,5 +133,39 @@ enum SystomLogicTests {
         expect(AccessError.kind(for: err) == .permission, "cocoa no-permission → permission")
         let message = AccessError.message(for: err)
         expect(message.contains("Full Disk Access"), "permission message mentions FDA")
+    }
+
+    static func testFileNodeKindAndAccessibility() {
+        let kind = FileNode.kindString(
+            url: URL(fileURLWithPath: "/tmp/a.pdf"),
+            isDirectory: false,
+            isSymbolicLink: true,
+            localizedTypeDescription: "PDF Document"
+        )
+        expect(kind == "PDF Document (symlink)", "kind includes symlink suffix")
+
+        let node = FileNode(
+            url: URL(fileURLWithPath: "/tmp/Notes.txt"),
+            name: "Notes.txt",
+            isDirectory: false,
+            size: 2048,
+            modified: Date(timeIntervalSince1970: 0),
+            isHidden: false,
+            isSymbolicLink: false,
+            symbolicLinkDestination: nil,
+            kind: "Plain Text",
+            isUbiquitous: true,
+            cloudDownloadState: .notDownloaded
+        )
+        let label = node.accessibilityLabel
+        expect(label.contains("Notes.txt"), "a11y includes name")
+        expect(label.contains("Plain Text"), "a11y includes kind")
+        expect(label.contains("not downloaded"), "a11y includes cloud status")
+    }
+
+    static func testVersionCompare() {
+        expect(UpdateChecker.compareVersions("1.2.0", "1.2.0") == .orderedSame, "equal versions")
+        expect(UpdateChecker.compareVersions("1.10.0", "1.2.0") == .orderedDescending, "1.10 > 1.2")
+        expect(UpdateChecker.compareVersions("1.2.0", "1.2.1") == .orderedAscending, "1.2.0 < 1.2.1")
     }
 }

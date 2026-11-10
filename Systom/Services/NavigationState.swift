@@ -133,12 +133,30 @@ final class NavigationState: ObservableObject {
     }
 
     func openSelectionOrURL(_ url: URL) {
+        ensureCloudDownloadedIfNeeded(url)
         var isDir: ObjCBool = false
         if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
             navigate(to: url)
         } else {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    /// Kick off an iCloud download for dataless ubiquity items before open/preview.
+    @discardableResult
+    func ensureCloudDownloadedIfNeeded(_ url: URL) -> Bool {
+        let values = try? url.resourceValues(forKeys: [
+            .isUbiquitousItemKey,
+            .ubiquitousItemDownloadingStatusKey,
+            .ubiquitousItemIsDownloadingKey,
+        ])
+        guard values?.isUbiquitousItem == true else { return false }
+        if values?.ubiquitousItemIsDownloading == true { return true }
+        if values?.ubiquitousItemDownloadingStatus == .notDownloaded {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            return true
+        }
+        return false
     }
 
     func copyCurrentPath() {

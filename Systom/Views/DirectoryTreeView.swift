@@ -120,6 +120,7 @@ private struct TreeNodeRow: View {
                     Image(systemName: "folder.fill")
                         .foregroundStyle(.secondary)
                         .font(.system(size: 11))
+                        .accessibilityHidden(true)
                     Text(name)
                         .font(.system(size: 12))
                         .foregroundStyle(isHidden ? .secondary : .primary)
@@ -130,6 +131,10 @@ private struct TreeNodeRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(name)
+            .accessibilityValue(isCurrent ? "selected" : "")
+            .accessibilityHint("Go to folder")
+            .accessibilityAddTraits(isCurrent ? [.isSelected, .isButton] : .isButton)
             .padding(.vertical, 2)
             .padding(.horizontal, 4)
             .background(
@@ -154,6 +159,7 @@ private struct TreeNodeRow: View {
                 return true
             }
         }
+        .accessibilityElement(children: .contain)
         .onAppear {
             if depth == 0 {
                 store.setExpanded(url, true)

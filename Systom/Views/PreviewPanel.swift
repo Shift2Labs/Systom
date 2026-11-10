@@ -57,6 +57,13 @@ struct PreviewPanel: View {
         .onChange(of: formatters.formatters) { _, _ in
             if !isDirty { load(url) }
         }
+        .onChange(of: preferences.syntaxPaletteOverrides) { _, _ in
+            // Theme environment already merges overrides; bump load so attributed text rebuilds.
+            if !isDirty { load(url) }
+        }
+        .onChange(of: appTheme.syntax.revisionToken) { _, _ in
+            if !isDirty { load(url) }
+        }
         .onAppear {
             load(url)
         }
@@ -204,7 +211,7 @@ struct PreviewPanel: View {
                     text: plain,
                     isMonospaced: true,
                     attributed: canEditText ? nil : highlightedContent(for: plain),
-                    revision: "\(appTheme.id)-\(activeFormatter?.id.uuidString ?? "plain")-\(isDirty)-\(canEditText)",
+                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(isDirty)-\(canEditText)",
                     isEditable: canEditText,
                     onTextChange: { newText in
                         displayContent = newText
@@ -323,6 +330,10 @@ struct PreviewPanel: View {
 
         guard let url else { return }
 
+        if Self.ensureCloudDownloadedIfNeeded(url) {
+            statusMessage = "Downloading from iCloud…"
+        }
+
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
             errorText = "File not found."
@@ -439,5 +450,21 @@ struct PreviewPanel: View {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         return formatter.string(fromByteCount: Int64(bytes))
+    }
+
+    @discardableResult
+    nonisolated private static func ensureCloudDownloadedIfNeeded(_ url: URL) -> Bool {
+        let values = try? url.resourceValues(forKeys: [
+            .isUbiquitousItemKey,
+            .ubiquitousItemDownloadingStatusKey,
+            .ubiquitousItemIsDownloadingKey,
+        ])
+        guard values?.isUbiquitousItem == true else { return false }
+        if values?.ubiquitousItemIsDownloading == true { return true }
+        if values?.ubiquitousItemDownloadingStatus == .notDownloaded {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            return true
+        }
+        return false
     }
 }

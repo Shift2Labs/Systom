@@ -15,6 +15,10 @@ final class DirectoryStore: ObservableObject {
         .fileSizeKey,
         .contentModificationDateKey,
         .isSymbolicLinkKey,
+        .localizedTypeDescriptionKey,
+        .isUbiquitousItemKey,
+        .ubiquitousItemDownloadingStatusKey,
+        .ubiquitousItemIsDownloadingKey,
     ]
 
     /// Folder shown in the detail list — always watched for external I/O.

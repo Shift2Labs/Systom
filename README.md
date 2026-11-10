@@ -54,23 +54,48 @@ App Sandbox is **disabled** so Systom can browse the filesystem like a real Find
 
 ## Features
 
-- Async directory listing with tree + detail list + live folder watching
-- Location bar: breadcrumbs, editable path + Enter, double-click selects all, copy
+### Browsing
+- Async directory listing with tree + **list / icon** views + **live folder watching** (external changes refresh automatically)
+- Location bar: breadcrumbs, editable path + Enter, double-click selects all, copy path
 - Go Back / Forward (⌘[ / ⌘]), enclosing folder (⌘↑)
-- Preview panel with formatters, edit + Save (⌘S), images/PDF
-- Move / trash with optional confirm; Undo / Redo (⌘Z / ⌘⇧Z) for trash, moves, and preview saves
-- New Folder (⌘⇧N), inline rename
-- Hidden files shown by default; toolbar toggle to hide them
-- Custom “Open Here” launchers (defaults: Terminal, VS Code) — edit under **Open Here → Edit Launchers…**
-- Sidebar **Favorites** (add / reorder / remove) and **Locations** (iCloud, CloudStorage providers, `/Volumes` with eject)
+- **New Tab** (⌘T) / **New Window** (⌘N); each tab keeps its own path and selection (preferences/launchers are shared)
+- In-folder name filter; sort by name / size / modified
+- Hidden files shown by default; toggle with ⌘⇧.
 - Directory tree re-roots under `/` when you leave Home so Applications / Root stay expandable
-- Symlinks show a distinct icon; status bar and Get Info show the resolved target (opening still follows the link like Finder)
+- Symlinks show a distinct icon; status bar and Get Info show the resolved target
+- iCloud / ubiquity items show a download badge when not local; open / preview starts the download
+- VoiceOver: file rows announce name, kind, size, and modified; tree folders expose selection
+
+### Preview & editing
+- Preview panel (⌘⇧P): text, Markdown (rendered or source), images, PDF
+- Built-in JSON / YAML / XML formatters plus custom shell formatters (`{path}` supported)
+- Syntax coloring with Light/Dark palettes — customize colors under **Settings → Syntax colors**
+- Preview file rules (regex → treatment / formatter)
+- Edit text previews and Save (⌘S); unsaved-change prompts when switching files
+
+### File operations
+- Cut / Copy / Paste / Delete (⌘X / ⌘C / ⌘V / ⌘⌫) with optional confirm dialogs
+- Drag-and-drop move (optional confirm); multi-level Undo / Redo (⌘Z / ⌘⇧Z) for trash, moves, and preview saves
+- New Folder (⌘⇧N), New File, inline rename (Return), Duplicate (⌘D), Get Info (⌘I)
+- Spacebar Quick Look for the current selection
 - Compress / Extract Here for zip, tar, tar.gz, gzip
+
+### Sidebar & launchers
+- **Favorites**: add / reorder / remove (persisted)
+- **Locations**: iCloud Drive, `~/Library/CloudStorage` providers, `/Volumes` with eject
+- Custom “Open Here” launchers (defaults: Terminal, VS Code) — **Open Here → Edit Launchers…**
+- Launcher commands may include `{path}`, replaced with the target folder path
+
+### Appearance & updates
+- Appearance: System / Light / Dark
+- **Check for Updates…** (app menu): checks GitHub Releases on launch and about every 3 hours; Download opens the latest DMG
 - Last path and preferences persist across launches
 
-Launcher commands may include `{path}`, which is replaced with the target folder path.
-
 **Locations limits:** Third-party sync clients (Google Drive, OneDrive, Dropbox) are discovered via `~/Library/CloudStorage/*` and a few legacy home-folder paths. Clients that only use proprietary virtual mounts may not appear until they expose a normal folder.
+
+### Updates
+
+Systom checks [GitHub Releases](https://github.com/kbrowns/Systom/releases) for a newer version on launch and periodically while running. Choose **Systom → Check for Updates…** anytime. Today the updater opens the release DMG for a manual drag-to-Applications install (silent in-place replace wants Developer ID + notarization — [#5](https://github.com/kbrowns/Systom/issues/5)).
 
 ## Package a DMG
 

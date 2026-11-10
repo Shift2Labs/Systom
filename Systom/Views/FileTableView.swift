@@ -223,10 +223,19 @@ struct FileTableView: NSViewRepresentable {
                 } else {
                     symbol = node.isDirectory ? "folder.fill" : "doc"
                 }
+                let iconDescription: String
+                if node.isSymbolicLink {
+                    iconDescription = "Symbolic link"
+                } else if node.isDirectory {
+                    iconDescription = "Folder"
+                } else {
+                    iconDescription = "Document"
+                }
                 cell.imageView?.image = NSImage(
                     systemSymbolName: symbol,
-                    accessibilityDescription: node.isSymbolicLink ? "Symbolic link" : nil
+                    accessibilityDescription: iconDescription
                 )
+                cell.imageView?.setAccessibilityElement(false)
                 // Don't clobber the field mid-rename.
                 if !(isRenaming && renameURL == node.url) {
                     cell.textField?.stringValue = node.name
@@ -241,6 +250,8 @@ struct FileTableView: NSViewRepresentable {
                 cell.textField?.delegate = self
                 cell.textField?.target = self
                 cell.textField?.action = #selector(renameFieldAction(_:))
+                cell.textField?.setAccessibilityElement(false)
+                configureCloudBadge(on: cell, for: node)
             case "size":
                 cell.imageView?.image = nil
                 if let size = node.size {
@@ -251,6 +262,7 @@ struct FileTableView: NSViewRepresentable {
                 cell.textField?.textColor = isCut ? .tertiaryLabelColor : .secondaryLabelColor
                 cell.textField?.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
                 cell.textField?.alignment = .right
+                cell.textField?.setAccessibilityElement(false)
             case "modified":
                 cell.imageView?.image = nil
                 if let date = node.modified {
@@ -260,11 +272,57 @@ struct FileTableView: NSViewRepresentable {
                 }
                 cell.textField?.textColor = isCut ? .tertiaryLabelColor : .secondaryLabelColor
                 cell.textField?.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+                cell.textField?.setAccessibilityElement(false)
             default:
                 break
             }
             cell.alphaValue = isCut ? 0.55 : 1.0
+            // Row-level VoiceOver announcement: name, kind, size, modified (+ cloud).
+            cell.setAccessibilityElement(true)
+            cell.setAccessibilityRole(.row)
+            cell.setAccessibilityLabel(node.accessibilityLabel)
             return cell
+        }
+
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            let id = NSUserInterfaceItemIdentifier("systom.row")
+            let rowView = (tableView.makeView(withIdentifier: id, owner: self) as? NSTableRowView)
+                ?? NSTableRowView()
+            rowView.identifier = id
+            if row >= 0, row < nodes.count {
+                let node = nodes[row]
+                rowView.setAccessibilityElement(true)
+                rowView.setAccessibilityRole(.row)
+                rowView.setAccessibilityLabel(node.accessibilityLabel)
+            }
+            return rowView
+        }
+
+        private func configureCloudBadge(on cell: NSTableCellView, for node: FileNode) {
+            let tag = 0xC10D
+            let existing = cell.viewWithTag(tag) as? NSImageView
+            guard let badgeName = node.cloudDownloadState.badgeSystemImage else {
+                existing?.isHidden = true
+                existing?.image = nil
+                return
+            }
+                let badge = existing ?? {
+                let view = NSImageView()
+                view.tag = tag
+                view.translatesAutoresizingMaskIntoConstraints = false
+                view.contentTintColor = .secondaryLabelColor
+                cell.addSubview(view)
+                NSLayoutConstraint.activate([
+                    view.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+                    view.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                    view.widthAnchor.constraint(equalToConstant: 12),
+                    view.heightAnchor.constraint(equalToConstant: 12),
+                ])
+                return view
+            }()
+            badge.isHidden = false
+            badge.image = NSImage(systemSymbolName: badgeName, accessibilityDescription: node.cloudDownloadState.statusPhrase)
+            badge.setAccessibilityElement(false)
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {
@@ -723,7 +781,8 @@ struct FileTableView: NSViewRepresentable {
                     image.widthAnchor.constraint(equalToConstant: 14),
                     image.heightAnchor.constraint(equalToConstant: 14),
                     text.leadingAnchor.constraint(equalTo: image.trailingAnchor, constant: 6),
-                    text.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+                    // Leave room for an optional iCloud download badge.
+                    text.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -20),
                     text.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
                 ])
             } else {

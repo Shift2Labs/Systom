@@ -1,24 +1,54 @@
+import AppKit
 import SwiftUI
 
 @main
 struct SystomApp: App {
     @StateObject private var editCommands = EditCommandBridge.shared
     @StateObject private var preferences = AppPreferences.shared
+    @StateObject private var updates = UpdateChecker.shared
+
+    init() {
+        // Prefer Finder-like tabs when the user opens additional windows.
+        NSWindow.allowsAutomaticWindowTabbing = true
+    }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.browserWindowID) {
             ThemeRoot(preferences: preferences) {
                 ContentView()
                     .frame(minWidth: 900, minHeight: 560)
             }
             .onAppear {
                 AppearanceApplier.apply(preferences.appearanceMode)
+                updates.start()
+                NSApp.keyWindow?.tabbingMode = .preferred
+            }
+            .alert(
+                updates.availableUpdate.map { "Systom \($0.version) is available" } ?? "Update available",
+                isPresented: $updates.showUpdateAlert
+            ) {
+                Button("Download") { updates.openDownload() }
+                Button("Remind Me Later", role: .cancel) { updates.remindLater() }
+                Button("Skip This Version") { updates.skipAvailableUpdate() }
+            } message: {
+                Text(updateAlertMessage)
+            }
+            .alert("You’re up to date", isPresented: $updates.showUpToDateAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Systom \(updates.currentVersion) is the latest release.")
             }
         }
         .windowStyle(.automatic)
         .defaultSize(width: 1180, height: 720)
         .commands {
-            CommandGroup(replacing: .newItem) {}
+            WindowOpenCommands()
+
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    updates.checkForUpdates(manual: true)
+                }
+            }
 
             CommandGroup(after: .newItem) {
                 Button("Save") {
@@ -102,6 +132,14 @@ struct SystomApp: App {
 
                 Divider()
 
+                Picker("View Mode", selection: $preferences.fileViewMode) {
+                    ForEach(AppPreferences.FileViewMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+
+                Divider()
+
                 Picker("Appearance", selection: $preferences.appearanceMode) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.title).tag(mode)
@@ -115,6 +153,45 @@ struct SystomApp: App {
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
+        }
+    }
+
+    static let browserWindowID = "browser"
+
+    private var updateAlertMessage: String {
+        guard let release = updates.availableUpdate else {
+            return "A newer Systom release is available."
+        }
+        let current = updates.currentVersion
+        var message = "You have \(current). Download the DMG and drag Systom into Applications to update."
+        if let notes = release.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+            let trimmed = notes.count > 280 ? String(notes.prefix(280)) + "…" : notes
+            message += "\n\n" + trimmed
+        }
+        return message
+    }
+}
+
+/// File → New Tab / New Window. Each window owns its own `NavigationState` + selection.
+private struct WindowOpenCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Tab") {
+                if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+                    window.tabbingMode = .preferred
+                    window.newWindowForTab(nil)
+                } else {
+                    openWindow(id: SystomApp.browserWindowID)
+                }
+            }
+            .keyboardShortcut("t", modifiers: .command)
+
+            Button("New Window") {
+                openWindow(id: SystomApp.browserWindowID)
+            }
+            .keyboardShortcut("n", modifiers: .command)
         }
     }
 }

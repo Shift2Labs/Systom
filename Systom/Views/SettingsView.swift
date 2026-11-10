@@ -31,6 +31,15 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section {
+                    SyntaxPaletteEditor(preferences: preferences)
+                } header: {
+                    Text("Syntax colors")
+                } footer: {
+                    Text("Overrides apply to the Light and Dark themes independently. Reset restores the built-in palette for the selected theme.")
+                        .font(.caption)
+                }
+
                 Section("Preview") {
                     Toggle("Show preview panel", isOn: $preferences.showPreviewPanel)
                     Text("When enabled, selecting a text or Markdown file shows its contents beside the list.")
@@ -142,6 +151,89 @@ struct SettingsView: View {
             },
             set: { preferences.updatePreviewFileRule($0) }
         )
+    }
+}
+
+private struct SyntaxPaletteEditor: View {
+    @ObservedObject var preferences: AppPreferences
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var editThemeID: String = ThemeCatalog.light.id
+
+    private var baseTheme: AppTheme {
+        editThemeID == ThemeCatalog.dark.id ? ThemeCatalog.dark : ThemeCatalog.light
+    }
+
+    private var editingPalette: SyntaxPalette {
+        preferences.syntaxPalette(forThemeID: baseTheme.id, default: baseTheme.syntax)
+    }
+
+    private var hasOverride: Bool {
+        preferences.syntaxPaletteOverrides[baseTheme.id] != nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Edit palette for", selection: $editThemeID) {
+                Text(ThemeCatalog.light.name).tag(ThemeCatalog.light.id)
+                Text(ThemeCatalog.dark.name).tag(ThemeCatalog.dark.id)
+            }
+            .pickerStyle(.segmented)
+            .onAppear {
+                let resolved = ThemeCatalog.resolve(
+                    mode: preferences.appearanceMode,
+                    systemScheme: colorScheme
+                )
+                editThemeID = resolved.id
+            }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 8)], alignment: .leading, spacing: 8) {
+                colorRow("Text", keyPath: \.text)
+                colorRow("Keyword", keyPath: \.keyword)
+                colorRow("String", keyPath: \.string)
+                colorRow("Number", keyPath: \.number)
+                colorRow("Comment", keyPath: \.comment)
+                colorRow("Key", keyPath: \.key)
+                colorRow("Tag", keyPath: \.tag)
+                colorRow("Attribute", keyPath: \.attribute)
+                colorRow("Punctuation", keyPath: \.punctuation)
+            }
+
+            HStack {
+                if hasOverride {
+                    Text("Customized")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Reset to defaults") {
+                    preferences.resetSyntaxPalette(forThemeID: baseTheme.id)
+                }
+                .disabled(!hasOverride)
+            }
+        }
+    }
+
+    private func colorRow(_ title: String, keyPath: WritableKeyPath<SyntaxPalette, String>) -> some View {
+        HStack(spacing: 8) {
+            ColorPicker(
+                title,
+                selection: Binding(
+                    get: {
+                        Color(nsColor: SyntaxPalette.color(from: editingPalette[keyPath: keyPath]))
+                    },
+                    set: { newColor in
+                        var next = editingPalette
+                        next[keyPath: keyPath] = SyntaxPalette.hex(from: NSColor(newColor))
+                        preferences.setSyntaxPalette(next, forThemeID: baseTheme.id)
+                    }
+                ),
+                supportsOpacity: false
+            )
+            Text(editingPalette[keyPath: keyPath])
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .frame(width: 72, alignment: .leading)
+        }
     }
 }
 
