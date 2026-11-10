@@ -12,6 +12,9 @@
 		C4E8F1A29B3D4C5E8F7A6B5C /* FileUndoStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */; };
 		E6A1B2C3D4E5F6A7B8C9D0E1 /* GetInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B2C3D4E5F6A7B8C9D0E1F2 /* GetInfoSheet.swift */; };
 		A9B8C7D6E5F4039281706A5B /* QuickLookController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */; };
+		C1D2E3F4A5B60718293A4B5C /* ArchiveOps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */; };
+		E3F4A5B6C7D8293A4B5C6D7E /* FavoritesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */; };
+		A5B6C7D8E9F03A4B5C6D7E8F /* LocationsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */; };
 		F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */; };
 		36CF267506714560BB8DA224 /* PreviewPDFView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD8DCE7F879D47019E3A7407 /* PreviewPDFView.swift */; };
 		B1D75FAEE12E454781873AF3 /* PreviewImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8DBE0862734CBD97DB7937 /* PreviewImageView.swift */; };
@@ -56,6 +59,9 @@
 		D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileUndoStack.swift; sourceTree = "<group>"; };
 		F7B2C3D4E5F6A7B8C9D0E1F2 /* GetInfoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GetInfoSheet.swift; sourceTree = "<group>"; };
 		B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookController.swift; sourceTree = "<group>"; };
+		D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveOps.swift; sourceTree = "<group>"; };
+		F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesStore.swift; sourceTree = "<group>"; };
+		B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsStore.swift; sourceTree = "<group>"; };
 		62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDrop.swift; sourceTree = "<group>"; };
 		DD8DCE7F879D47019E3A7407 /* PreviewPDFView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPDFView.swift; sourceTree = "<group>"; };
 		AF8DBE0862734CBD97DB7937 /* PreviewImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewImageView.swift; sourceTree = "<group>"; };
@@ -160,6 +166,9 @@
 				8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */,
 				D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */,
 				B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */,
+				D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */,
+				F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */,
+				B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */,
 				62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */,
 				61BABEE11CC7469197455B11 /* FormatterRunner.swift */,
 				30595BC3C09543DBB4F4B64F /* FormatterStore.swift */,
@@ -280,6 +289,9 @@
 				A1D3ACB361A24E899E1B0370 /* FileMoveCoordinator.swift in Sources */,
 				C4E8F1A29B3D4C5E8F7A6B5C /* FileUndoStack.swift in Sources */,
 				A9B8C7D6E5F4039281706A5B /* QuickLookController.swift in Sources */,
+				C1D2E3F4A5B60718293A4B5C /* ArchiveOps.swift in Sources */,
+				E3F4A5B6C7D8293A4B5C6D7E /* FavoritesStore.swift in Sources */,
+				A5B6C7D8E9F03A4B5C6D7E8F /* LocationsStore.swift in Sources */,
 				F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */,
 				C7EE28754AC9417BBF02B995 /* FormatterRunner.swift in Sources */,
 				E04449A7B42A4C03A42D70D7 /* FormatterStore.swift in Sources */,

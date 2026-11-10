@@ -58,9 +58,13 @@ App Sandbox is **disabled** so Systom can browse the filesystem like a real Find
 - New Folder (⌘⇧N), inline rename
 - Hidden files shown by default; toolbar toggle to hide them
 - Custom “Open Here” launchers (defaults: Terminal, VS Code) — edit under **Open Here → Edit Launchers…**
+- Sidebar **Favorites** (add / reorder / remove) and **Locations** (iCloud, CloudStorage providers, `/Volumes` with eject)
+- Compress / Extract Here for zip, tar, tar.gz, gzip
 - Last path and preferences persist across launches
 
 Launcher commands may include `{path}`, which is replaced with the target folder path.
+
+**Locations limits:** Third-party sync clients (Google Drive, OneDrive, Dropbox) are discovered via `~/Library/CloudStorage/*` and a few legacy home-folder paths. Clients that only use proprietary virtual mounts may not appear until they expose a normal folder.
 
 ## Package a DMG
 

@@ -228,6 +228,8 @@ struct FileListView: View {
                 onDelete: requestDelete,
                 onDuplicate: duplicate,
                 onGetInfo: { urls in infoURLs = urls },
+                onCompress: compress,
+                onExtract: extractArchives,
                 onRename: rename,
                 onOpen: { url in navigation.openSelectionOrURL(url) },
                 onCopyPath: { urls in
@@ -396,6 +398,38 @@ struct FileListView: View {
             navigation.selectedURLs = selection
         } catch {
             onError(error.localizedDescription)
+        }
+    }
+
+    private func compress(_ urls: [URL], format: ArchiveOps.Format) {
+        let targets = urls.isEmpty ? Array(selection) : urls
+        guard !targets.isEmpty else { return }
+        let directory = navigation.currentURL
+        Task { @MainActor in
+            do {
+                let created = try await ArchiveOps.compress(targets, format: format, in: directory)
+                store.refresh(directory)
+                selection = [created]
+                navigation.selectedURLs = selection
+            } catch {
+                onError(error.localizedDescription)
+            }
+        }
+    }
+
+    private func extractArchives(_ urls: [URL]) {
+        let archives = (urls.isEmpty ? Array(selection) : urls).filter { ArchiveOps.isArchive($0) }
+        guard !archives.isEmpty else { return }
+        let directory = navigation.currentURL
+        Task { @MainActor in
+            do {
+                for archive in archives {
+                    try await ArchiveOps.extract(archive, to: directory)
+                }
+                store.refresh(directory)
+            } catch {
+                onError(error.localizedDescription)
+            }
         }
     }
 

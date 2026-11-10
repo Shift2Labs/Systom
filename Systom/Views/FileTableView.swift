@@ -14,6 +14,8 @@ struct FileContextActions {
     var onDelete: ([URL]) -> Void
     var onDuplicate: ([URL]) -> Void
     var onGetInfo: ([URL]) -> Void
+    var onCompress: ([URL], ArchiveOps.Format) -> Void
+    var onExtract: ([URL]) -> Void
     var onRename: (URL, String) -> Void
     var onOpen: (URL) -> Void
     var onCopyPath: ([URL]) -> Void
@@ -424,6 +426,31 @@ struct FileTableView: NSViewRepresentable {
                 let infoItem = menuItem("Get Info", action: #selector(ctxGetInfo(_:)), key: "i")
                 infoItem.isEnabled = !targets.isEmpty
                 menu.addItem(infoItem)
+
+                let compressMenu = NSMenu(title: "Compress")
+                for format in ArchiveOps.Format.allCases {
+                    let item = NSMenuItem(
+                        title: format.title,
+                        action: #selector(ctxCompress(_:)),
+                        keyEquivalent: ""
+                    )
+                    item.target = self
+                    item.representedObject = format.rawValue
+                    if format == .gzip {
+                        item.isEnabled = targets.count == 1
+                    }
+                    compressMenu.addItem(item)
+                }
+                let compress = NSMenuItem(title: "Compress", action: nil, keyEquivalent: "")
+                compress.submenu = compressMenu
+                compress.isEnabled = !targets.isEmpty
+                menu.addItem(compress)
+
+                let extractable = targets.filter { ArchiveOps.isArchive($0) }
+                let extractItem = menuItem("Extract Here", action: #selector(ctxExtract(_:)))
+                extractItem.isEnabled = !extractable.isEmpty
+                menu.addItem(extractItem)
+
                 menu.addItem(.separator())
             }
 
@@ -641,6 +668,16 @@ struct FileTableView: NSViewRepresentable {
 
         @objc func ctxGetInfo(_ sender: Any?) {
             parent.contextActions.onGetInfo(contextTargets)
+        }
+
+        @objc func ctxCompress(_ sender: Any?) {
+            guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
+                  let format = ArchiveOps.Format(rawValue: raw) else { return }
+            parent.contextActions.onCompress(contextTargets, format)
+        }
+
+        @objc func ctxExtract(_ sender: Any?) {
+            parent.contextActions.onExtract(contextTargets.filter { ArchiveOps.isArchive($0) })
         }
 
         @objc func ctxCopyPath(_ sender: Any?) {
