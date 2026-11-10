@@ -11,6 +11,7 @@
 		A1D3ACB361A24E899E1B0370 /* FileMoveCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */; };
 		C4E8F1A29B3D4C5E8F7A6B5C /* FileUndoStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */; };
 		E6A1B2C3D4E5F6A7B8C9D0E1 /* GetInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B2C3D4E5F6A7B8C9D0E1F2 /* GetInfoSheet.swift */; };
+		A9B8C7D6E5F4039281706A5B /* QuickLookController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */; };
 		F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */; };
 		36CF267506714560BB8DA224 /* PreviewPDFView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD8DCE7F879D47019E3A7407 /* PreviewPDFView.swift */; };
 		B1D75FAEE12E454781873AF3 /* PreviewImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8DBE0862734CBD97DB7937 /* PreviewImageView.swift */; };
@@ -54,6 +55,7 @@
 		8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileMoveCoordinator.swift; sourceTree = "<group>"; };
 		D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileUndoStack.swift; sourceTree = "<group>"; };
 		F7B2C3D4E5F6A7B8C9D0E1F2 /* GetInfoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GetInfoSheet.swift; sourceTree = "<group>"; };
+		B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookController.swift; sourceTree = "<group>"; };
 		62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDrop.swift; sourceTree = "<group>"; };
 		DD8DCE7F879D47019E3A7407 /* PreviewPDFView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPDFView.swift; sourceTree = "<group>"; };
 		AF8DBE0862734CBD97DB7937 /* PreviewImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewImageView.swift; sourceTree = "<group>"; };
@@ -157,6 +159,7 @@
 				B38694171FFF47D1B578146B /* DirectoryWatcher.swift */,
 				8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */,
 				D5F9A2B3C4E5D6F7A8B9C0D1 /* FileUndoStack.swift */,
+				B0C9D8E7F6A5140392817B6C /* QuickLookController.swift */,
 				62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */,
 				61BABEE11CC7469197455B11 /* FormatterRunner.swift */,
 				30595BC3C09543DBB4F4B64F /* FormatterStore.swift */,
@@ -276,6 +279,7 @@
 				FAD7941492234D30B5C43A12 /* DirectoryWatcher.swift in Sources */,
 				A1D3ACB361A24E899E1B0370 /* FileMoveCoordinator.swift in Sources */,
 				C4E8F1A29B3D4C5E8F7A6B5C /* FileUndoStack.swift in Sources */,
+				A9B8C7D6E5F4039281706A5B /* QuickLookController.swift in Sources */,
 				F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */,
 				C7EE28754AC9417BBF02B995 /* FormatterRunner.swift in Sources */,
 				E04449A7B42A4C03A42D70D7 /* FormatterStore.swift in Sources */,

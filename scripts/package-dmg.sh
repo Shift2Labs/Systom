@@ -54,6 +54,8 @@ build_with_swiftc() {
     -sdk "$sdk" \
     -framework WebKit \
     -framework PDFKit \
+    -framework QuickLookUI \
+    -framework Quartz \
     -framework AppKit \
     -o "${macos_dir}/Systom" \
     "${ROOT}/Systom/SystomApp.swift" \

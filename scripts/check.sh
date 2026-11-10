@@ -23,6 +23,8 @@ swiftc -parse-as-library \
   -sdk "$SDK" \
   -framework WebKit \
   -framework PDFKit \
+  -framework QuickLookUI \
+  -framework Quartz \
   -framework AppKit \
   Systom/SystomApp.swift \
   Systom/Models/*.swift \

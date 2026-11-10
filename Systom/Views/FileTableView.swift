@@ -74,6 +74,9 @@ struct FileTableView: NSViewRepresentable {
         table.onReturnKey = { [weak coordinator = context.coordinator] in
             coordinator?.beginRenameForSelection()
         }
+        table.onSpaceKey = { [weak coordinator = context.coordinator] in
+            coordinator?.toggleQuickLook()
+        }
 
         for column in Self.makeColumns() {
             table.addTableColumn(column)
@@ -267,6 +270,15 @@ struct FileTableView: NSViewRepresentable {
             if parent.selection != urls {
                 parent.selection = urls
             }
+            if QuickLookController.shared.isVisible {
+                QuickLookController.shared.setURLs(Array(urls).sorted { $0.path < $1.path })
+            }
+        }
+
+        func toggleQuickLook() {
+            let urls = parent.selection.sorted { $0.path < $1.path }
+            guard !urls.isEmpty else { return }
+            QuickLookController.shared.toggle(urls: urls)
         }
 
         @objc func doubleClick(_ sender: Any?) {
@@ -688,12 +700,19 @@ private final class ContextMenuTableView: NSTableView {
     var menuProvider: ((Int) -> NSMenu?)?
     var onHeaderClick: ((Int) -> Void)?
     var onReturnKey: (() -> Void)?
+    var onSpaceKey: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         // Return / Enter → rename (Finder-like), when not already editing.
         if event.keyCode == 36 || event.keyCode == 76,
            !(window?.firstResponder is NSText) {
             onReturnKey?()
+            return
+        }
+        // Space → Quick Look (skip while renaming / typing).
+        if event.charactersIgnoringModifiers == " ",
+           !(window?.firstResponder is NSText) {
+            onSpaceKey?()
             return
         }
         super.keyDown(with: event)
