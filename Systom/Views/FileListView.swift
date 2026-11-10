@@ -41,11 +41,31 @@ struct FileListView: View {
                 ProgressView("Loading…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = store.errorsByURL[navigation.currentURL.standardizedFileURL] {
-                ContentUnavailableView(
-                    "Cannot read folder",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(error)
-                )
+                let isPermission = error.localizedCaseInsensitiveContains("Full Disk Access")
+                    || error.localizedCaseInsensitiveContains("Permission denied")
+                    || error.localizedCaseInsensitiveContains("blocked Systom")
+                ContentUnavailableView {
+                    Label(
+                        isPermission ? "Permission denied" : "Cannot read folder",
+                        systemImage: isPermission ? "lock.shield" : "exclamationmark.triangle"
+                    )
+                } description: {
+                    Text(error)
+                } actions: {
+                    if isPermission {
+                        Button("Open Full Disk Access Settings") {
+                            AccessError.openFullDiskAccessSettings()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Try Again") {
+                            store.refresh(navigation.currentURL)
+                        }
+                    } else {
+                        Button("Try Again") {
+                            store.refresh(navigation.currentURL)
+                        }
+                    }
+                }
             } else {
                 VStack(spacing: 0) {
                     filterBar

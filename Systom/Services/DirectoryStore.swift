@@ -169,7 +169,7 @@ final class DirectoryStore: ObservableObject {
                 self.errorsByURL[key] = nil
             case .failure(let error):
                 self.childrenByParent[key] = []
-                self.errorsByURL[key] = error.localizedDescription
+                self.errorsByURL[key] = AccessError.message(for: error)
             }
         }
     }

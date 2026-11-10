@@ -27,6 +27,10 @@ To open anyway:
 
 After that, normal double-clicks work. Proper Developer ID signing and notarization will remove this step.
 
+### Full Disk Access
+
+Some protected folders (Mail, Messages, other users’ homes, certain TCC paths) require **System Settings → Privacy & Security → Full Disk Access**. Add **Systom**, toggle it on, then relaunch. Systom shows a direct link to that pane when a folder read is denied.
+
 ## Build from source
 
 For contributing or packaging your own builds:

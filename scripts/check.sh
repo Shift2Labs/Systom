@@ -41,4 +41,7 @@ if grep -E 'actions/checkout@v4|actions/upload-artifact@v4|softprops/action-gh-r
   exit 1
 fi
 
+echo "==> Logic tests"
+./scripts/test.sh
+
 echo "==> Checks passed"

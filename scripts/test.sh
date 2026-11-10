@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Compile and run lightweight logic tests (no XCTest / Xcode required).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+SDK="$(xcrun --show-sdk-path)"
+ARCH="$(uname -m)"
+OUT="${ROOT}/build/systom-tests"
+mkdir -p "${ROOT}/build"
+
+echo "==> Compiling logic tests"
+swiftc \
+  -parse-as-library \
+  -O \
+  -target "${ARCH}-apple-macos14.0" \
+  -sdk "$SDK" \
+  -framework AppKit \
+  -o "$OUT" \
+  Tests/SystomLogicTests.swift \
+  Systom/Models/FileNode.swift \
+  Systom/Models/ContentFormatter.swift \
+  Systom/Services/PreviewFormatting.swift \
+  Systom/Services/FileOps.swift \
+  Systom/Services/FileUndoStack.swift \
+  Systom/Services/FileSort.swift \
+  Systom/Services/AccessError.swift \
+  Systom/Services/PreviewFileRule.swift
+
+echo "==> Running logic tests"
+"$OUT"
+echo "==> Tests passed"

@@ -17,6 +17,8 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(confirmBeforeDelete, forKey: Keys.confirmDelete) }
     }
 
+    typealias SortColumn = FileSort.Column
+
     @Published var sortColumn: SortColumn {
         didSet { defaults.set(sortColumn.rawValue, forKey: Keys.sortColumn) }
     }
@@ -47,22 +49,6 @@ final class AppPreferences: ObservableObject {
         static let sortAscending = "systom.sortAscending"
         static let appearanceMode = "systom.appearanceMode"
         static let previewFileRules = "systom.previewFileRules"
-    }
-
-    enum SortColumn: String, CaseIterable, Identifiable {
-        case name
-        case size
-        case modified
-
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .name: return "Name"
-            case .size: return "Size"
-            case .modified: return "Modified"
-            }
-        }
     }
 
     init() {
@@ -137,35 +123,5 @@ final class AppPreferences: ObservableObject {
             return []
         }
         return rules
-    }
-}
-
-enum FileSort {
-    static func sorted(
-        _ nodes: [FileNode],
-        by column: AppPreferences.SortColumn,
-        ascending: Bool
-    ) -> [FileNode] {
-        let sorted = nodes.sorted { lhs, rhs in
-            // Directories first, always.
-            if lhs.isDirectory != rhs.isDirectory {
-                return lhs.isDirectory && !rhs.isDirectory
-            }
-            let result: ComparisonResult
-            switch column {
-            case .name:
-                result = lhs.name.localizedStandardCompare(rhs.name)
-            case .size:
-                let l = lhs.size ?? (lhs.isDirectory ? -1 : 0)
-                let r = rhs.size ?? (rhs.isDirectory ? -1 : 0)
-                result = l == r ? .orderedSame : (l < r ? .orderedAscending : .orderedDescending)
-            case .modified:
-                let l = lhs.modified ?? .distantPast
-                let r = rhs.modified ?? .distantPast
-                result = l == r ? .orderedSame : (l < r ? .orderedAscending : .orderedDescending)
-            }
-            return ascending ? result == .orderedAscending : result == .orderedDescending
-        }
-        return sorted
     }
 }
