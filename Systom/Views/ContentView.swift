@@ -17,8 +17,15 @@ struct ContentView: View {
     @State private var pathCopiedFlash = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
+    /// Tree re-roots under Home when browsing there; otherwise under `/` so
+    /// Favorites like Applications / Root stay expandable.
     private var treeRoot: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
+        let current = navigation.currentURL.standardizedFileURL
+        if current.path == home.path || current.path.hasPrefix(home.path + "/") {
+            return home
+        }
+        return URL(fileURLWithPath: "/")
     }
 
     var body: some View {
@@ -39,6 +46,7 @@ struct ContentView: View {
                 rootURL: treeRoot,
                 onPerformMove: performMove
             )
+            .id(treeRoot.path)
             .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 360)
         } detail: {
             // Status bar lives in this VStack (not safeAreaInset) so the AppKit
@@ -268,6 +276,9 @@ struct ContentView: View {
 
     private var statusPath: String {
         if navigation.selectedURLs.count == 1, let url = navigation.selectedURLs.first {
+            if let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path) {
+                return "\(url.path) → \(dest)"
+            }
             return url.path
         }
         if navigation.selectedURLs.count > 1 {

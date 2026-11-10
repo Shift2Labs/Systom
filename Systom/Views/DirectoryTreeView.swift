@@ -26,15 +26,23 @@ struct DirectoryTreeView: View {
         .onAppear {
             store.loadChildren(of: rootURL)
             store.setExpanded(rootURL, true)
+            expandToward(navigation.currentURL)
         }
         .onChange(of: navigation.currentURL) { _, newValue in
             store.loadChildren(of: newValue)
             expandToward(newValue)
         }
+        .onChange(of: rootURL) { _, newRoot in
+            store.loadChildren(of: newRoot)
+            store.setExpanded(newRoot, true)
+            expandToward(navigation.currentURL)
+        }
     }
 
     private func rootLabel(_ url: URL) -> String {
-        if url.path == "/" { return "/" }
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
+        if url.standardizedFileURL == home { return "Home" }
+        if url.path == "/" { return "Macintosh HD" }
         return url.lastPathComponent
     }
 

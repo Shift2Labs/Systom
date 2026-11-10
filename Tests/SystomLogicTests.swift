@@ -46,7 +46,9 @@ enum SystomLogicTests {
             isDirectory: true,
             size: nil,
             modified: nil,
-            isHidden: false
+            isHidden: false,
+            isSymbolicLink: false,
+            symbolicLinkDestination: nil
         )
         let file = FileNode(
             url: URL(fileURLWithPath: "/tmp/a.txt"),
@@ -54,7 +56,9 @@ enum SystomLogicTests {
             isDirectory: false,
             size: 1,
             modified: nil,
-            isHidden: false
+            isHidden: false,
+            isSymbolicLink: false,
+            symbolicLinkDestination: nil
         )
         let sorted = FileSort.sorted([file, dir], by: FileSort.Column.name, ascending: true)
         expect(sorted.first?.isDirectory == true, "directories sort before files")
@@ -67,7 +71,9 @@ enum SystomLogicTests {
             isDirectory: false,
             size: 1,
             modified: nil,
-            isHidden: false
+            isHidden: false,
+            isSymbolicLink: false,
+            symbolicLinkDestination: nil
         )
         let b = FileNode(
             url: URL(fileURLWithPath: "/tmp/a"),
@@ -75,7 +81,9 @@ enum SystomLogicTests {
             isDirectory: false,
             size: 1,
             modified: nil,
-            isHidden: false
+            isHidden: false,
+            isSymbolicLink: false,
+            symbolicLinkDestination: nil
         )
         let asc = FileSort.sorted([a, b], by: .name, ascending: true)
         expect(asc.map(\.name) == ["a", "b"], "name ascending")

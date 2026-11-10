@@ -63,6 +63,8 @@ App Sandbox is **disabled** so Systom can browse the filesystem like a real Find
 - Hidden files shown by default; toolbar toggle to hide them
 - Custom “Open Here” launchers (defaults: Terminal, VS Code) — edit under **Open Here → Edit Launchers…**
 - Sidebar **Favorites** (add / reorder / remove) and **Locations** (iCloud, CloudStorage providers, `/Volumes` with eject)
+- Directory tree re-roots under `/` when you leave Home so Applications / Root stay expandable
+- Symlinks show a distinct icon; status bar and Get Info show the resolved target (opening still follows the link like Finder)
 - Compress / Extract Here for zip, tar, tar.gz, gzip
 - Last path and preferences persist across launches
 

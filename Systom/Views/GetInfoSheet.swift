@@ -45,6 +45,9 @@ struct GetInfoSheet: View {
         let info = ItemInfo(url: url)
         infoRow("Name", info.name)
         infoRow("Kind", info.kind)
+        if let link = info.symlinkText {
+            infoRow("Alias / Symlink", link)
+        }
         infoRow("Size", info.sizeText)
         if let count = info.itemCountText {
             infoRow("Contents", count)
@@ -91,6 +94,7 @@ private struct ItemInfo {
     let name: String
     let isDirectory: Bool
     let kind: String
+    let symlinkText: String?
     let byteSize: Int64?
     let sizeText: String
     let itemCountText: String?
@@ -106,6 +110,7 @@ private struct ItemInfo {
 
         let values = try? url.resourceValues(forKeys: [
             .isDirectoryKey,
+            .isSymbolicLinkKey,
             .fileSizeKey,
             .creationDateKey,
             .contentModificationDateKey,
@@ -116,12 +121,20 @@ private struct ItemInfo {
         let isDir = values?.isDirectory == true
         self.isDirectory = isDir
 
-        if let desc = values?.localizedTypeDescription, !desc.isEmpty {
-            self.kind = desc
-        } else if isDir {
-            self.kind = "Folder"
+        if values?.isSymbolicLink == true,
+           let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path) {
+            self.symlinkText = dest
         } else {
-            self.kind = url.pathExtension.isEmpty ? "Document" : url.pathExtension.uppercased() + " file"
+            self.symlinkText = nil
+        }
+
+        if let desc = values?.localizedTypeDescription, !desc.isEmpty {
+            self.kind = values?.isSymbolicLink == true ? "\(desc) (symlink)" : desc
+        } else if isDir {
+            self.kind = values?.isSymbolicLink == true ? "Folder (symlink)" : "Folder"
+        } else {
+            let base = url.pathExtension.isEmpty ? "Document" : url.pathExtension.uppercased() + " file"
+            self.kind = values?.isSymbolicLink == true ? "\(base) (symlink)" : base
         }
 
         if isDir {

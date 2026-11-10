@@ -217,9 +217,15 @@ struct FileTableView: NSViewRepresentable {
 
             switch id.rawValue {
             case "name":
+                let symbol: String
+                if node.isSymbolicLink {
+                    symbol = "link"
+                } else {
+                    symbol = node.isDirectory ? "folder.fill" : "doc"
+                }
                 cell.imageView?.image = NSImage(
-                    systemSymbolName: node.isDirectory ? "folder.fill" : "doc",
-                    accessibilityDescription: nil
+                    systemSymbolName: symbol,
+                    accessibilityDescription: node.isSymbolicLink ? "Symbolic link" : nil
                 )
                 // Don't clobber the field mid-rename.
                 if !(isRenaming && renameURL == node.url) {
