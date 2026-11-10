@@ -107,6 +107,33 @@ enum FileOps {
         return created
     }
 
+    /// Duplicate items as uniquified siblings (Finder-style “copy”).
+    @discardableResult
+    static func duplicateItems(_ sources: [URL]) throws -> [URL] {
+        var created: [URL] = []
+        let fm = FileManager.default
+        for source in sources {
+            let src = source.standardizedFileURL
+            let parent = src.deletingLastPathComponent()
+            let base = src.lastPathComponent
+            let copyBase: String
+            if let dot = base.lastIndex(of: "."), dot != base.startIndex {
+                copyBase = "\(base[..<dot]) copy\(base[dot...])"
+            } else {
+                copyBase = "\(base) copy"
+            }
+            let name = uniqueName(base: copyBase, in: parent)
+            let destination = parent.appendingPathComponent(name)
+            do {
+                try fm.copyItem(at: src, to: destination)
+                created.append(destination.standardizedFileURL)
+            } catch {
+                throw FileOpsError.underlying(error)
+            }
+        }
+        return created
+    }
+
     /// Cut paste: copy into `directory`, then delete originals.
     @discardableResult
     static func cutPasteItems(_ sources: [URL], to directory: URL) throws -> [URL] {

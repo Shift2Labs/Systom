@@ -17,10 +17,15 @@ struct FileListView: View {
 
     @State private var selection: Set<URL> = []
     @State private var pendingDelete: [URL]?
+    @State private var nameFilter = ""
+    @State private var infoURLs: [URL]?
 
     private var nodes: [FileNode] {
         let raw = store.children(of: navigation.currentURL, hideHidden: navigation.hideHidden)
-        return FileSort.sorted(raw, by: preferences.sortColumn, ascending: preferences.sortAscending)
+        let sorted = FileSort.sorted(raw, by: preferences.sortColumn, ascending: preferences.sortAscending)
+        let trimmed = nameFilter.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return sorted }
+        return sorted.filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
     }
 
     private var previewURL: URL? {
@@ -42,18 +47,32 @@ struct FileListView: View {
                     description: Text(error)
                 )
             } else {
-                HSplitView {
-                    tablePane
-                        .frame(minWidth: 320)
+                VStack(spacing: 0) {
+                    filterBar
+                    Divider()
+                    HSplitView {
+                        tablePane
+                            .frame(minWidth: 320)
 
-                    if preferences.showPreviewPanel {
-                        PreviewPanel(url: previewURL)
-                            .frame(minWidth: 220, idealWidth: 320)
+                        if preferences.showPreviewPanel {
+                            PreviewPanel(url: previewURL)
+                                .frame(minWidth: 220, idealWidth: 320)
+                        }
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: Binding(
+            get: { infoURLs != nil },
+            set: { if !$0 { infoURLs = nil } }
+        )) {
+            if let infoURLs {
+                GetInfoSheet(urls: infoURLs) {
+                    self.infoURLs = nil
+                }
+            }
+        }
         .onAppear {
             store.setPrimaryWatchedURL(navigation.currentURL)
             selection = navigation.selectedURLs
@@ -77,6 +96,7 @@ struct FileListView: View {
         .onChange(of: navigation.currentURL) { _, newValue in
             selection = []
             navigation.selectedURLs = []
+            nameFilter = ""
             store.setPrimaryWatchedURL(newValue)
             refreshEditCommandState()
         }
@@ -143,6 +163,43 @@ struct FileListView: View {
         .onChange(of: undoStack.redoMenuTitle) { _, _ in
             refreshEditCommandState()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomDuplicate)) { _ in
+            duplicate(Array(selection))
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .systomGetInfo)) { _ in
+            let urls = Array(selection)
+            guard !urls.isEmpty else { return }
+            infoURLs = urls
+        }
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .foregroundStyle(.secondary)
+            TextField("Filter by name", text: $nameFilter)
+                .textFieldStyle(.roundedBorder)
+                .onExitCommand {
+                    nameFilter = ""
+                }
+            if !nameFilter.isEmpty {
+                Text("\(nodes.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Button {
+                    nameFilter = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Clear filter")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.bar)
     }
 
     private var tablePane: some View {
@@ -169,6 +226,8 @@ struct FileListView: View {
                 onCopy: { urls in clipboard.copy(urls) },
                 onPaste: paste,
                 onDelete: requestDelete,
+                onDuplicate: duplicate,
+                onGetInfo: { urls in infoURLs = urls },
                 onRename: rename,
                 onOpen: { url in navigation.openSelectionOrURL(url) },
                 onCopyPath: { urls in
@@ -324,6 +383,19 @@ struct FileListView: View {
             onError(error.localizedDescription)
             undoStack.clear()
             refreshEditCommandState()
+        }
+    }
+
+    private func duplicate(_ urls: [URL]) {
+        let targets = urls.isEmpty ? Array(selection) : urls
+        guard !targets.isEmpty else { return }
+        do {
+            let created = try FileOps.duplicateItems(targets)
+            store.refresh(navigation.currentURL)
+            selection = Set(created)
+            navigation.selectedURLs = selection
+        } catch {
+            onError(error.localizedDescription)
         }
     }
 

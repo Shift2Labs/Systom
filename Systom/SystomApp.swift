@@ -25,6 +25,16 @@ struct SystomApp: App {
                     NotificationCenter.default.post(name: .systomSavePreview, object: nil)
                 }
                 .keyboardShortcut("s", modifiers: .command)
+
+                Button("Duplicate") {
+                    NotificationCenter.default.post(name: .systomDuplicate, object: nil)
+                }
+                .keyboardShortcut("d", modifiers: .command)
+
+                Button("Get Info") {
+                    NotificationCenter.default.post(name: .systomGetInfo, object: nil)
+                }
+                .keyboardShortcut("i", modifiers: .command)
             }
 
             CommandGroup(replacing: .undoRedo) {
@@ -118,4 +128,6 @@ extension Notification.Name {
     static let systomOpenSettings = Notification.Name("systom.openSettings")
     static let systomSavePreview = Notification.Name("systom.savePreview")
     static let systomPreviewFileDidChangeOnDisk = Notification.Name("systom.previewFileDidChangeOnDisk")
+    static let systomDuplicate = Notification.Name("systom.duplicate")
+    static let systomGetInfo = Notification.Name("systom.getInfo")
 }

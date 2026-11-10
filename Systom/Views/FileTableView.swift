@@ -12,6 +12,8 @@ struct FileContextActions {
     var onCopy: ([URL]) -> Void
     var onPaste: () -> Void
     var onDelete: ([URL]) -> Void
+    var onDuplicate: ([URL]) -> Void
+    var onGetInfo: ([URL]) -> Void
     var onRename: (URL, String) -> Void
     var onOpen: (URL) -> Void
     var onCopyPath: ([URL]) -> Void
@@ -402,6 +404,14 @@ struct FileTableView: NSViewRepresentable {
                 renameItem.isEnabled = targets.count == 1
                 renameItem.keyEquivalentModifierMask = []
                 menu.addItem(renameItem)
+
+                let dupItem = menuItem("Duplicate", action: #selector(ctxDuplicate(_:)), key: "d")
+                dupItem.isEnabled = !targets.isEmpty
+                menu.addItem(dupItem)
+
+                let infoItem = menuItem("Get Info", action: #selector(ctxGetInfo(_:)), key: "i")
+                infoItem.isEnabled = !targets.isEmpty
+                menu.addItem(infoItem)
                 menu.addItem(.separator())
             }
 
@@ -611,6 +621,14 @@ struct FileTableView: NSViewRepresentable {
 
         @objc func ctxDelete(_ sender: Any?) {
             parent.contextActions.onDelete(contextTargets)
+        }
+
+        @objc func ctxDuplicate(_ sender: Any?) {
+            parent.contextActions.onDuplicate(contextTargets)
+        }
+
+        @objc func ctxGetInfo(_ sender: Any?) {
+            parent.contextActions.onGetInfo(contextTargets)
         }
 
         @objc func ctxCopyPath(_ sender: Any?) {
