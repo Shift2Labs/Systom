@@ -31,6 +31,10 @@ struct SystomApp: App {
                 Button(editCommands.undoMenuTitle) { editCommands.undo() }
                     .keyboardShortcut("z", modifiers: .command)
                     .disabled(!editCommands.canUndo)
+
+                Button(editCommands.redoMenuTitle) { editCommands.redo() }
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
+                    .disabled(!editCommands.canRedo)
             }
 
             CommandGroup(replacing: .pasteboard) {
@@ -113,4 +117,5 @@ extension Notification.Name {
     static let systomTogglePreview = Notification.Name("systom.togglePreview")
     static let systomOpenSettings = Notification.Name("systom.openSettings")
     static let systomSavePreview = Notification.Name("systom.savePreview")
+    static let systomPreviewFileDidChangeOnDisk = Notification.Name("systom.previewFileDidChangeOnDisk")
 }

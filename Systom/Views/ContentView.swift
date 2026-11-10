@@ -249,6 +249,7 @@ struct ContentView: View {
     private func performMove(_ sources: [URL], to destination: URL) {
         do {
             let moved = try FileOps.moveItems(sources, to: destination)
+            FileUndoStack.shared.recordMove(moved)
             store.noteMoved(
                 sources: sources,
                 to: destination,
@@ -256,7 +257,9 @@ struct ContentView: View {
             )
             let current = navigation.currentURL.standardizedFileURL
             navigation.selectedURLs = Set(
-                moved.filter { $0.deletingLastPathComponent().standardizedFileURL == current }
+                moved
+                    .map(\.to)
+                    .filter { $0.deletingLastPathComponent().standardizedFileURL == current }
             )
         } catch {
             fileOpError = error.localizedDescription

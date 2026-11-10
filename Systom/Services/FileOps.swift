@@ -222,10 +222,46 @@ enum FileOps {
         return restored
     }
 
+    /// Move a single item back toward its pre-move path (undo helper).
+    @discardableResult
+    static func moveItemUndoing(from current: URL, original: URL) throws -> URL {
+        let fm = FileManager.default
+        let src = current.standardizedFileURL
+        let intended = original.standardizedFileURL
+        let parent = intended.deletingLastPathComponent()
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: parent.path, isDirectory: &isDir), isDir.boolValue else {
+            throw FileOpsError.underlying(
+                NSError(
+                    domain: NSCocoaErrorDomain,
+                    code: NSFileNoSuchFileError,
+                    userInfo: [
+                        NSLocalizedDescriptionKey:
+                            "Can’t undo move of “\(intended.lastPathComponent)” — original folder is gone."
+                    ]
+                )
+            )
+        }
+        if src == intended { return src }
+        let destination: URL
+        if !fm.fileExists(atPath: intended.path) {
+            destination = intended
+        } else {
+            let name = uniqueName(base: intended.lastPathComponent, in: parent)
+            destination = parent.appendingPathComponent(name)
+        }
+        do {
+            try fm.moveItem(at: src, to: destination)
+            return destination.standardizedFileURL
+        } catch {
+            throw FileOpsError.underlying(error)
+        }
+    }
+
     /// Move sources into `directory` (same-volume rename when possible).
     @discardableResult
-    static func moveItems(_ sources: [URL], to directory: URL) throws -> [URL] {
-        var moved: [URL] = []
+    static func moveItems(_ sources: [URL], to directory: URL) throws -> [MovedItem] {
+        var moved: [MovedItem] = []
         let fm = FileManager.default
         let destDir = directory.standardizedFileURL
         for source in sources {
@@ -241,7 +277,7 @@ enum FileOps {
             let destination = destDir.appendingPathComponent(name)
             do {
                 try fm.moveItem(at: src, to: destination)
-                moved.append(destination.standardizedFileURL)
+                moved.append(MovedItem(from: src, to: destination.standardizedFileURL))
             } catch {
                 throw FileOpsError.underlying(error)
             }

@@ -131,7 +131,16 @@ struct FileListView: View {
         } message: {
             Text(deleteConfirmMessage())
         }
-        .onChange(of: undoStack.canUndoTrash) { _, _ in
+        .onChange(of: undoStack.canUndo) { _, _ in
+            refreshEditCommandState()
+        }
+        .onChange(of: undoStack.canRedo) { _, _ in
+            refreshEditCommandState()
+        }
+        .onChange(of: undoStack.undoMenuTitle) { _, _ in
+            refreshEditCommandState()
+        }
+        .onChange(of: undoStack.redoMenuTitle) { _, _ in
             refreshEditCommandState()
         }
     }
@@ -198,7 +207,8 @@ struct FileListView: View {
         editBridge.onPaste = paste
         editBridge.onDelete = { requestDelete(Array(selection)) }
         editBridge.onSelectAll = selectAll
-        editBridge.onUndo = putBackLastTrash
+        editBridge.onUndo = { applyUndoRedo(undo: true) }
+        editBridge.onRedo = { applyUndoRedo(undo: false) }
     }
 
     private func refreshEditCommandState() {
@@ -209,8 +219,10 @@ struct FileListView: View {
             canPaste: !clipboard.isEmpty,
             canDelete: hasSelection,
             canSelectAll: !nodes.isEmpty,
-            canUndoTrash: undoStack.canUndoTrash,
-            undoTitle: undoStack.undoMenuTitle
+            canUndoFile: undoStack.canUndo,
+            canRedoFile: undoStack.canRedo,
+            undoTitle: undoStack.undoMenuTitle,
+            redoTitle: undoStack.redoMenuTitle
         )
         wireEditCommands()
     }
@@ -285,22 +297,28 @@ struct FileListView: View {
         }
     }
 
-    private func putBackLastTrash() {
+    private func applyUndoRedo(undo: Bool) {
         do {
-            let restored = try undoStack.putBack()
-            guard !restored.isEmpty else { return }
-            let parents = Set(restored.map { $0.deletingLastPathComponent().standardizedFileURL })
-            for parent in parents {
+            let result = try (undo ? undoStack.undo() : undoStack.redo())
+            for parent in result.refreshedParents {
                 store.refresh(parent)
             }
+            for url in result.select {
+                NotificationCenter.default.post(
+                    name: .systomPreviewFileDidChangeOnDisk,
+                    object: url
+                )
+            }
             let current = navigation.currentURL.standardizedFileURL
-            let here = restored.filter {
+            let here = result.select.filter {
                 $0.deletingLastPathComponent().standardizedFileURL == current
             }
             if !here.isEmpty {
                 selection = Set(here)
-                navigation.selectedURLs = selection
+            } else {
+                selection = selection.filter { FileManager.default.fileExists(atPath: $0.path) }
             }
+            navigation.selectedURLs = selection
             refreshEditCommandState()
         } catch {
             onError(error.localizedDescription)

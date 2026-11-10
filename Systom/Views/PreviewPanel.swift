@@ -63,6 +63,12 @@ struct PreviewPanel: View {
         .onReceive(NotificationCenter.default.publisher(for: .systomSavePreview)) { _ in
             saveToDisk()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomPreviewFileDidChangeOnDisk)) { note in
+            guard let changed = note.object as? URL,
+                  changed.standardizedFileURL == url?.standardizedFileURL,
+                  !isDirty else { return }
+            load(url)
+        }
         .alert("Discard preview changes?", isPresented: $showDiscardConfirm) {
             Button("Discard", role: .destructive) {
                 let next = pendingURL
@@ -252,11 +258,17 @@ struct PreviewPanel: View {
         guard let fileURL = url,
               let text = displayContent ?? rawContent,
               !isSaving else { return }
+        let previous = rawContent ?? text
         isSaving = true
         Task { @MainActor in
             defer { isSaving = false }
             do {
                 try text.write(to: fileURL, atomically: true, encoding: .utf8)
+                FileUndoStack.shared.recordPreviewWrite(
+                    url: fileURL,
+                    previous: previous,
+                    current: text
+                )
                 rawContent = text
                 displayContent = text
                 flashStatus("Saved")

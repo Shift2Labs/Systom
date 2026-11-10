@@ -5,18 +5,34 @@ A simple, developer-oriented Finder alternative for macOS. Fast directory browsi
 <img width="1720" height="1042" alt="image" src="https://github.com/user-attachments/assets/714cab53-9dc8-4e96-bb85-4b214deb3dd6" />
 
 
-## Requirements
+## Install (run the app)
+
+You do **not** need Xcode to use Systom.
+
+1. Download the latest **DMG** from [Releases](https://github.com/kbrowns/Systom/releases)
+2. Open the DMG and drag **Systom** into **Applications**
+3. Launch from Applications (or Spotlight)
+
+**Requirements:** macOS 14 or later.
+
+### Gatekeeper note
+
+Current release builds are typically **ad-hoc signed** (not Developer ID + notarized yet — tracked in [#5](https://github.com/kbrowns/Systom/issues/5)). The first launch may show *“Apple cannot check it for malicious software.”*
+
+To open anyway:
+
+1. Right-click (or Control-click) **Systom.app**
+2. Choose **Open**
+3. Confirm **Open** in the dialog
+
+After that, normal double-clicks work. Proper Developer ID signing and notarization will remove this step.
+
+## Build from source
+
+For contributing or packaging your own builds:
 
 - macOS 14+
-- Xcode 15+ (for building)
-
-## Run from Xcode
-
-1. Open `Systom.xcodeproj`
-2. Select the **Systom** scheme
-3. Run (⌘R)
-
-Or from the terminal:
+- Xcode 15+ (or Command Line Tools with a working `swiftc` / `xcodebuild`)
 
 ```bash
 ./scripts/check.sh          # typecheck + workflow pin guard
@@ -26,15 +42,20 @@ open "$(cat build/last-app-path.txt)"
 ./scripts/package-dmg.sh    # Release DMG → dist/
 ```
 
+Or open `Systom.xcodeproj` and run the **Systom** scheme (⌘R).
+
 App Sandbox is **disabled** so Systom can browse the filesystem like a real Finder substitute.
 
 > Systom is a native Swift app (no `package.json`). `scripts/check.sh` is the local/CI audit gate — not `npm audit`.
 
 ## Features
 
-- Async directory listing with tree + detail list
-- Location bar: edit path + Enter, double-click selects all, copy button
-- New Folder (⌘⇧N)
+- Async directory listing with tree + detail list + live folder watching
+- Location bar: breadcrumbs, editable path + Enter, double-click selects all, copy
+- Go Back / Forward (⌘[ / ⌘]), enclosing folder (⌘↑)
+- Preview panel with formatters, edit + Save (⌘S), images/PDF
+- Move / trash with optional confirm; Undo / Redo (⌘Z / ⌘⇧Z) for trash, moves, and preview saves
+- New Folder (⌘⇧N), inline rename
 - Hidden files shown by default; toolbar toggle to hide them
 - Custom “Open Here” launchers (defaults: Terminal, VS Code) — edit under **Open Here → Edit Launchers…**
 - Last path and preferences persist across launches
@@ -50,14 +71,14 @@ Launcher commands may include `{path}`, which is replaced with the target folder
 
 The script prefers `xcodebuild` Release, and falls back to `swiftc` if the Xcode CLI plugins are unavailable. The DMG contains `Systom.app` and an **Applications** symlink (drag to install).
 
-For Developer ID distribution:
+For Developer ID distribution (when you have a certificate):
 
 ```bash
 export DEVELOPER_ID_APPLICATION="Developer ID Application: Your Name (TEAMID)"
 ./scripts/package-dmg.sh
 ```
 
-Notarization (`xcrun notarytool`) is a follow-on step after you have signing credentials configured.
+Notarization (`xcrun notarytool`) and CI stapling are follow-ons — see [#5](https://github.com/kbrowns/Systom/issues/5).
 
 ## CI (GitHub Actions)
 
