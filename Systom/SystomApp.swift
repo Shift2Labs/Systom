@@ -130,6 +130,16 @@ struct SystomApp: App {
                 }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
 
+                Button(preferences.showViewFilterBar ? "Hide View & Filter Bar" : "Show View & Filter Bar") {
+                    NotificationCenter.default.post(name: .systomToggleViewFilterBar, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+
+                Button("Filter Files…") {
+                    NotificationCenter.default.post(name: .systomFocusFilter, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+
                 Divider()
 
                 Picker("View Mode", selection: $preferences.fileViewMode) {
@@ -202,6 +212,8 @@ extension Notification.Name {
     static let systomGoForward = Notification.Name("systom.goForward")
     static let systomToggleHidden = Notification.Name("systom.toggleHidden")
     static let systomTogglePreview = Notification.Name("systom.togglePreview")
+    static let systomToggleViewFilterBar = Notification.Name("systom.toggleViewFilterBar")
+    static let systomFocusFilter = Notification.Name("systom.focusFilter")
     static let systomOpenSettings = Notification.Name("systom.openSettings")
     static let systomSavePreview = Notification.Name("systom.savePreview")
     static let systomPreviewFileDidChangeOnDisk = Notification.Name("systom.previewFileDidChangeOnDisk")

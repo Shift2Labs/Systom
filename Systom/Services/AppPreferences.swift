@@ -9,6 +9,11 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(showPreviewPanel, forKey: Keys.showPreview) }
     }
 
+    /// List/Icons segmented control + name filter strip above the file pane.
+    @Published var showViewFilterBar: Bool {
+        didSet { defaults.set(showViewFilterBar, forKey: Keys.showViewFilterBar) }
+    }
+
     @Published var confirmBeforeMove: Bool {
         didSet { defaults.set(confirmBeforeMove, forKey: Keys.confirmMove) }
     }
@@ -66,6 +71,7 @@ final class AppPreferences: ObservableObject {
 
     private enum Keys {
         static let showPreview = "systom.showPreviewPanel"
+        static let showViewFilterBar = "systom.showViewFilterBar"
         static let confirmMove = "systom.confirmBeforeMove"
         static let confirmDelete = "systom.confirmBeforeDelete"
         static let sortColumn = "systom.sortColumn"
@@ -78,6 +84,8 @@ final class AppPreferences: ObservableObject {
 
     init() {
         showPreviewPanel = defaults.object(forKey: Keys.showPreview) as? Bool ?? false
+        // Hidden by default — View → View & Filter Bar (or toolbar) when needed.
+        showViewFilterBar = defaults.object(forKey: Keys.showViewFilterBar) as? Bool ?? false
         confirmBeforeMove = defaults.object(forKey: Keys.confirmMove) as? Bool ?? true
         confirmBeforeDelete = defaults.object(forKey: Keys.confirmDelete) as? Bool ?? true
         if let raw = defaults.string(forKey: Keys.sortColumn),

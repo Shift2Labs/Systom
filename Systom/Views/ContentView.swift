@@ -144,6 +144,12 @@ struct ContentView: View {
                 .toggleStyle(.button)
                 .help("Show or hide the preview panel")
 
+                Toggle(isOn: $preferences.showViewFilterBar) {
+                    Label("View & Filter", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .toggleStyle(.button)
+                .help("Show or hide the List/Icons and filter bar")
+
                 Menu {
                     ForEach(launchers.launchers.matching(isDirectory: true)) { launcher in
                         Button(launcher.title) {
@@ -248,6 +254,9 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomTogglePreview)) { _ in
             preferences.showPreviewPanel.toggle()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .systomToggleViewFilterBar)) { _ in
+            preferences.showViewFilterBar.toggle()
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomOpenSettings)) { _ in
             showSettings = true

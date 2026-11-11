@@ -19,6 +19,7 @@ struct FileListView: View {
     @State private var pendingDelete: [URL]?
     @State private var nameFilter = ""
     @State private var infoURLs: [URL]?
+    @FocusState private var filterFieldFocused: Bool
 
     private var nodes: [FileNode] {
         let raw = store.children(of: navigation.currentURL, hideHidden: navigation.hideHidden)
@@ -68,8 +69,10 @@ struct FileListView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    filterBar
-                    Divider()
+                    if preferences.showViewFilterBar {
+                        filterBar
+                        Divider()
+                    }
                     HSplitView {
                         Group {
                             switch preferences.fileViewMode {
@@ -198,6 +201,18 @@ struct FileListView: View {
             guard !urls.isEmpty else { return }
             infoURLs = urls
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomFocusFilter)) { _ in
+            preferences.showViewFilterBar = true
+            DispatchQueue.main.async {
+                filterFieldFocused = true
+            }
+        }
+        .onChange(of: preferences.showViewFilterBar) { _, visible in
+            if !visible {
+                nameFilter = ""
+                filterFieldFocused = false
+            }
+        }
     }
 
     private var filterBar: some View {
@@ -216,8 +231,13 @@ struct FileListView: View {
                 .foregroundStyle(.secondary)
             TextField("Filter by name", text: $nameFilter)
                 .textFieldStyle(.roundedBorder)
+                .focused($filterFieldFocused)
                 .onExitCommand {
-                    nameFilter = ""
+                    if nameFilter.isEmpty {
+                        preferences.showViewFilterBar = false
+                    } else {
+                        nameFilter = ""
+                    }
                 }
             if !nameFilter.isEmpty {
                 Text("\(nodes.count)")
