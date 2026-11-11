@@ -124,7 +124,7 @@ export APPLE_API_ISSUER="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ./scripts/package-dmg.sh
 ```
 
-`v*` tag builds in CI **require** Developer ID signing and notarization — they fail loudly if secrets are missing.
+`v*` tag builds publish a GitHub Release with an ad-hoc DMG by default. If Developer ID + notarization secrets are present, CI signs and notarizes automatically.
 
 ## CI (GitHub Actions)
 
@@ -133,10 +133,10 @@ Workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
 | Trigger | Behavior |
 | --- | --- |
 | Push / PR to `main` | Build DMG (Developer ID when secrets present, else ad-hoc), upload artifact |
-| Tag `v*` (e.g. `v1.3.0`) | Sign + notarize + staple, attach DMG to a GitHub Release |
+| Tag `v*` (e.g. `v1.3.0`) | Attach DMG to a GitHub Release (sign + notarize only when Apple secrets are set) |
 | Manual | **Actions → Package DMG → Run workflow** |
 
-### Required secrets (for signed / notarized releases)
+### Optional secrets (for signed / notarized releases)
 
 | Secret | Value |
 | --- | --- |
