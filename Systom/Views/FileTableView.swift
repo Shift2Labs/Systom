@@ -76,6 +76,9 @@ struct FileTableView: NSViewRepresentable {
         table.onReturnKey = { [weak coordinator = context.coordinator] in
             coordinator?.beginRenameForSelection()
         }
+        table.onClickSelectedForRename = { [weak coordinator = context.coordinator] in
+            coordinator?.beginRenameForSelection()
+        }
         table.onSpaceKey = { [weak coordinator = context.coordinator] in
             coordinator?.toggleQuickLook()
         }
@@ -160,8 +163,11 @@ struct FileTableView: NSViewRepresentable {
         private var applyingSelection = false
         var lastAppliedSelection: Set<URL> = []
         private(set) var isRenaming = false
+        /// True while we are forcing first-responder onto the rename field (ignore spurious end-editing).
+        private var isActivatingRename = false
         private var renameURL: URL?
         private var renameOriginalName: String?
+        private var renameRow: Int = -1
         private weak var renameField: NSTextField?
 
         private static let dateFormatter: DateFormatter = {
@@ -402,6 +408,15 @@ struct FileTableView: NSViewRepresentable {
 
         func tableView(
             _ tableView: NSTableView,
+            draggingSession session: NSDraggingSession,
+            willBeginAt screenPoint: NSPoint,
+            forRowIndexes rowIndexes: IndexSet
+        ) {
+            (tableView as? ContextMenuTableView)?.noteDragStarted()
+        }
+
+        func tableView(
+            _ tableView: NSTableView,
             validateDrop info: any NSDraggingInfo,
             proposedRow row: Int,
             proposedDropOperation dropOperation: NSTableView.DropOperation
@@ -549,10 +564,16 @@ struct FileTableView: NSViewRepresentable {
                 menu.addItem(menuItem("Copy Path", action: #selector(ctxCopyPath(_:))))
             }
 
-            if !actions.launchers.isEmpty {
+            // Empty background = current folder; item click uses the clicked row's kind.
+            let openWithIsDirectory =
+                (clickedRow >= 0 && clickedRow < nodes.count)
+                ? nodes[clickedRow].isDirectory
+                : true
+            let matchingLaunchers = actions.launchers.matching(isDirectory: openWithIsDirectory)
+            if !matchingLaunchers.isEmpty {
                 menu.addItem(.separator())
                 let launchMenu = NSMenu(title: "Open With")
-                for launcher in actions.launchers {
+                for launcher in matchingLaunchers {
                     let item = NSMenuItem(
                         title: launcher.title,
                         action: #selector(ctxLauncher(_:)),
@@ -564,7 +585,6 @@ struct FileTableView: NSViewRepresentable {
                 }
                 let openWith = NSMenuItem(title: "Open With", action: nil, keyEquivalent: "")
                 openWith.submenu = launchMenu
-                // Enable when we have a target (selection or current folder via empty click).
                 openWith.isEnabled = true
                 menu.addItem(openWith)
             }
@@ -605,7 +625,11 @@ struct FileTableView: NSViewRepresentable {
         @objc func ctxNewFolder(_ sender: Any?) { parent.contextActions.onNewFolder() }
 
         func beginRenameForSelection() {
-            guard !isRenaming else { return }
+            if isRenaming {
+                // Visual rename without a field editor — recover instead of no-oping.
+                activateRenameField(retry: 0)
+                return
+            }
             let url: URL?
             if parent.selection.count == 1 {
                 url = parent.selection.first
@@ -630,26 +654,81 @@ struct FileTableView: NSViewRepresentable {
             isRenaming = true
             renameURL = url
             renameOriginalName = nodes[row].name
+            renameRow = row
             renameField = field
+            prepareRenameField(field, name: nodes[row].name)
+
+            // Context-menu dismissal (and delayed click-to-rename) can steal first responder
+            // if we activate synchronously — defer until the run loop is quiet.
+            DispatchQueue.main.async { [weak self] in
+                self?.activateRenameField(retry: 0)
+            }
+        }
+
+        private func prepareRenameField(_ field: NSTextField, name: String) {
+            field.refusesFirstResponder = false
+            field.isEnabled = true
             field.isEditable = true
+            field.isSelectable = true
             field.isBordered = true
             field.drawsBackground = true
             field.backgroundColor = .textBackgroundColor
-            field.stringValue = nodes[row].name
-            table.window?.makeFirstResponder(field)
-            if let editor = field.currentEditor() {
-                // Select stem for files with extensions; whole name for folders / dotfiles.
-                let name = nodes[row].name
-                if !nodes[row].isDirectory,
-                   let dot = name.lastIndex(of: "."),
-                   dot != name.startIndex {
-                    let stemEnd = name.distance(from: name.startIndex, to: dot)
-                    editor.selectedRange = NSRange(location: 0, length: stemEnd)
-                } else {
-                    field.selectText(nil)
+            field.stringValue = name
+            // Allow VoiceOver / focus systems to target the field while editing.
+            field.setAccessibilityElement(true)
+        }
+
+        private func activateRenameField(retry: Int) {
+            guard isRenaming,
+                  let table = tableView,
+                  let field = renameField,
+                  renameRow >= 0,
+                  renameRow < nodes.count else { return }
+
+            isActivatingRename = true
+            table.window?.makeKeyAndOrderFront(nil)
+            let accepted = table.window?.makeFirstResponder(field) == true
+            if accepted, field.currentEditor() != nil {
+                selectRenameText(in: field, row: renameRow)
+                DispatchQueue.main.async { [weak self] in
+                    self?.isActivatingRename = false
                 }
-            } else {
+                return
+            }
+
+            if retry < 4 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 * Double(retry + 1)) { [weak self] in
+                    self?.activateRenameField(retry: retry + 1)
+                }
+                return
+            }
+
+            isActivatingRename = false
+            // Gave up — don't leave a non-typing "rename mode" shell.
+            let original = renameOriginalName ?? field.stringValue
+            endRenameUI()
+            field.stringValue = original
+            table.window?.makeFirstResponder(table)
+        }
+
+        private func selectRenameText(in field: NSTextField, row: Int) {
+            guard row >= 0, row < nodes.count else {
+                field.currentEditor()?.selectAll(nil)
+                return
+            }
+            let name = nodes[row].name
+            guard let editor = field.currentEditor() else {
                 field.selectText(nil)
+                return
+            }
+            // Select stem for files with extensions; whole name for folders / dotfiles.
+            if !nodes[row].isDirectory,
+               let dot = name.lastIndex(of: "."),
+               dot != name.startIndex {
+                let stemEnd = name.distance(from: name.startIndex, to: dot)
+                editor.selectedRange = NSRange(location: 0, length: stemEnd)
+            } else {
+                editor.selectAll(nil)
             }
         }
 
@@ -658,7 +737,7 @@ struct FileTableView: NSViewRepresentable {
         }
 
         func controlTextDidEndEditing(_ obj: Notification) {
-            guard isRenaming else { return }
+            guard isRenaming, !isActivatingRename else { return }
             // NSTextMovement from userInfo: Return commits, Escape cancels via cancelOperation.
             let movement = (obj.userInfo?["NSTextMovement"] as? Int) ?? 0
             if movement == NSTextMovement.cancel.rawValue {
@@ -701,12 +780,17 @@ struct FileTableView: NSViewRepresentable {
         }
 
         private func endRenameUI() {
-            renameField?.isEditable = false
-            renameField?.isBordered = false
-            renameField?.drawsBackground = false
+            isActivatingRename = false
+            if let field = renameField {
+                field.isEditable = false
+                field.isBordered = false
+                field.drawsBackground = false
+                field.setAccessibilityElement(false)
+            }
             isRenaming = false
             renameURL = nil
             renameOriginalName = nil
+            renameRow = -1
             renameField = nil
         }
 
@@ -803,8 +887,30 @@ private final class ContextMenuTableView: NSTableView {
     var onHeaderClick: ((Int) -> Void)?
     var onReturnKey: (() -> Void)?
     var onSpaceKey: (() -> Void)?
+    /// Fired after a delayed single-click on an already-selected row (Finder-like rename).
+    var onClickSelectedForRename: (() -> Void)?
+
+    private var pendingRenameWorkItem: DispatchWorkItem?
+    private var armedRenameRow: Int = -1
+    private var mouseDownPoint: NSPoint = .zero
+    private var suppressRenameForDrag = false
+
+    private func cancelPendingRename() {
+        pendingRenameWorkItem?.cancel()
+        pendingRenameWorkItem = nil
+        armedRenameRow = -1
+        suppressRenameForDrag = false
+    }
+
+    func noteDragStarted() {
+        suppressRenameForDrag = true
+        pendingRenameWorkItem?.cancel()
+        pendingRenameWorkItem = nil
+        armedRenameRow = -1
+    }
 
     override func keyDown(with event: NSEvent) {
+        cancelPendingRename()
         // Return / Enter → rename (Finder-like), when not already editing.
         if event.keyCode == 36 || event.keyCode == 76,
            !(window?.firstResponder is NSText) {
@@ -818,6 +924,94 @@ private final class ContextMenuTableView: NSTableView {
             return
         }
         super.keyDown(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        // Double-click (or any new click) cancels a pending slow-click rename.
+        cancelPendingRename()
+
+        // While the field editor is active, let AppKit handle clicks normally.
+        if window?.firstResponder is NSText {
+            super.mouseDown(with: event)
+            return
+        }
+
+        let point = convert(event.locationInWindow, from: nil)
+        mouseDownPoint = point
+        let row = self.row(at: point)
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        let alreadySoleSelection =
+            event.clickCount == 1
+            && modifiers.isEmpty
+            && row >= 0
+            && selectedRowIndexes == IndexSet(integer: row)
+
+        armedRenameRow = alreadySoleSelection ? row : -1
+        suppressRenameForDrag = false
+
+        // NSTableView drag-source tracking consumes mouseUp inside mouseDown, so we
+        // cannot rely on mouseUp to schedule click-to-rename. Decide after super returns.
+        super.mouseDown(with: event)
+
+        guard armedRenameRow >= 0, !suppressRenameForDrag else {
+            cancelPendingRename()
+            return
+        }
+
+        let armed = armedRenameRow
+        armedRenameRow = -1
+
+        // Drag moved far enough, or a drag session started.
+        let loc = window?.mouseLocationOutsideOfEventStream ?? event.locationInWindow
+        let upPoint = convert(loc, from: nil)
+        if abs(upPoint.x - mouseDownPoint.x) > 4 || abs(upPoint.y - mouseDownPoint.y) > 4 {
+            cancelPendingRename()
+            return
+        }
+
+        // Still pressing → not a completed click (e.g. stalled tracking).
+        guard NSEvent.pressedMouseButtons == 0 else {
+            cancelPendingRename()
+            return
+        }
+
+        guard selectedRowIndexes == IndexSet(integer: armed) else {
+            cancelPendingRename()
+            return
+        }
+
+        // Wait past the double-click interval so a double-click open wins.
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingRenameWorkItem = nil
+            guard self.selectedRowIndexes == IndexSet(integer: armed),
+                  !(self.window?.firstResponder is NSText) else { return }
+            self.onClickSelectedForRename?()
+        }
+        pendingRenameWorkItem = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + NSEvent.doubleClickInterval + 0.05,
+            execute: work
+        )
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        if armedRenameRow >= 0 {
+            let point = convert(event.locationInWindow, from: nil)
+            if abs(point.x - mouseDownPoint.x) > 4 || abs(point.y - mouseDownPoint.y) > 4 {
+                suppressRenameForDrag = true
+                pendingRenameWorkItem?.cancel()
+                pendingRenameWorkItem = nil
+            }
+        }
+        super.mouseDragged(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if event.clickCount >= 2 {
+            cancelPendingRename()
+        }
+        super.mouseUp(with: event)
     }
 
     override var headerView: NSTableHeaderView? {

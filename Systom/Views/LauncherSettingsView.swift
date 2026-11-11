@@ -7,8 +7,10 @@ struct LauncherSettingsView: View {
     @State private var editingID: UUID?
     @State private var editTitle: String = ""
     @State private var editCommand: String = ""
+    @State private var editAppliesTo: LauncherAppliesTo = .folder
     @State private var newTitle: String = ""
     @State private var newCommand: String = ""
+    @State private var newAppliesTo: LauncherAppliesTo = .folder
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -28,13 +30,20 @@ struct LauncherSettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         if editingID == launcher.id {
                             TextField("Title", text: $editTitle)
-                            TextField("Command ({path} = file or folder)", text: $editCommand)
+                            TextField("Command ({path} = target path)", text: $editCommand)
                                 .font(.system(.body, design: .monospaced))
+                            Picker("Applies to", selection: $editAppliesTo) {
+                                ForEach(LauncherAppliesTo.allCases) { kind in
+                                    Text(kind.title).tag(kind)
+                                }
+                            }
+                            .pickerStyle(.segmented)
                             HStack {
                                 Button("Save") {
                                     var updated = launcher
                                     updated.title = editTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                                     updated.command = editCommand
+                                    updated.appliesTo = editAppliesTo
                                     store.update(updated)
                                     editingID = nil
                                 }
@@ -45,7 +54,12 @@ struct LauncherSettingsView: View {
                         } else {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(launcher.title).font(.headline)
+                                    HStack(spacing: 6) {
+                                        Text(launcher.title).font(.headline)
+                                        Text(launcher.appliesTo.title)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
                                     Text(launcher.command)
                                         .font(.system(size: 11, design: .monospaced))
                                         .foregroundStyle(.secondary)
@@ -56,6 +70,7 @@ struct LauncherSettingsView: View {
                                     editingID = launcher.id
                                     editTitle = launcher.title
                                     editCommand = launcher.command
+                                    editAppliesTo = launcher.appliesTo
                                 }
                                 Button(role: .destructive) {
                                     store.remove(id: launcher.id)
@@ -76,8 +91,14 @@ struct LauncherSettingsView: View {
                 Text("Add launcher")
                     .font(.headline)
                 TextField("Title", text: $newTitle)
-                TextField("Command — use {path} for the file or folder", text: $newCommand)
+                TextField("Command — use {path} for the target", text: $newCommand)
                     .font(.system(.body, design: .monospaced))
+                Picker("Applies to", selection: $newAppliesTo) {
+                    ForEach(LauncherAppliesTo.allCases) { kind in
+                        Text(kind.title).tag(kind)
+                    }
+                }
+                .pickerStyle(.segmented)
 
                 HStack {
                     Text("Example: open -a Terminal \"{path}\"")
@@ -88,9 +109,10 @@ struct LauncherSettingsView: View {
                         let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                         let command = newCommand.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !title.isEmpty, !command.isEmpty else { return }
-                        store.add(Launcher(title: title, command: command))
+                        store.add(Launcher(title: title, command: command, appliesTo: newAppliesTo))
                         newTitle = ""
                         newCommand = ""
+                        newAppliesTo = .folder
                     }
                     .disabled(
                         newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -100,6 +122,6 @@ struct LauncherSettingsView: View {
             }
             .padding()
         }
-        .frame(width: 560, height: 520)
+        .frame(width: 560, height: 560)
     }
 }

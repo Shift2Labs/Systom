@@ -145,7 +145,7 @@ struct ContentView: View {
                 .help("Show or hide the preview panel")
 
                 Menu {
-                    ForEach(launchers.launchers) { launcher in
+                    ForEach(launchers.launchers.matching(isDirectory: true)) { launcher in
                         Button(launcher.title) {
                             launchers.run(launcher, at: navigation.targetDirectoryForActions)
                         }

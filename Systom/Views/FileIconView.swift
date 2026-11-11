@@ -10,6 +10,12 @@ struct FileIconView: View {
     var onMoveRequest: ([URL], URL) -> Void
     var contextActions: FileContextActions
 
+    @State private var renamingURL: URL?
+    @State private var renameText: String = ""
+    @State private var pendingRenameURL: URL?
+    @State private var pendingRenameWorkItem: DispatchWorkItem?
+    @FocusState private var renameFieldFocused: Bool
+
     private let columns = [GridItem(.adaptive(minimum: 88, maximum: 120), spacing: 12, alignment: .top)]
 
     var body: some View {
@@ -34,6 +40,14 @@ struct FileIconView: View {
         .contextMenu {
             emptyBackgroundMenu
         }
+        .onChange(of: selection) { _, newSelection in
+            if let renamingURL, !newSelection.contains(renamingURL) || newSelection.count != 1 {
+                commitRename(save: false)
+            }
+            if let pending = pendingRenameURL, !newSelection.contains(pending) {
+                cancelPendingRename()
+            }
+        }
     }
 
     @ViewBuilder
@@ -43,10 +57,11 @@ struct FileIconView: View {
         Divider()
         Button("Paste") { contextActions.onPaste() }
             .disabled(!contextActions.canPaste)
-        if !contextActions.launchers.isEmpty {
+        let folderLaunchers = contextActions.launchers.matching(isDirectory: true)
+        if !folderLaunchers.isEmpty {
             Divider()
             Menu("Open With") {
-                ForEach(contextActions.launchers) { launcher in
+                ForEach(folderLaunchers) { launcher in
                     Button(launcher.title) {
                         contextActions.onRunLauncher(launcher, contextActions.currentDirectory)
                     }
@@ -58,6 +73,7 @@ struct FileIconView: View {
     private func iconCell(_ node: FileNode) -> some View {
         let isSelected = selection.contains(node.url)
         let isCut = contextActions.cutURLs.contains(node.url)
+        let isRenaming = renamingURL == node.url
 
         return VStack(spacing: 6) {
             ZStack(alignment: .topTrailing) {
@@ -75,15 +91,26 @@ struct FileIconView: View {
                 }
             }
 
-            Text(node.name)
-                .font(.system(size: 11))
-                .foregroundStyle(
-                    isCut ? Color.secondary.opacity(0.55)
-                        : (node.isHidden ? Color.secondary : Color.primary)
-                )
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 88)
+            if isRenaming {
+                TextField("", text: $renameText)
+                    .font(.system(size: 11))
+                    .multilineTextAlignment(.center)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($renameFieldFocused)
+                    .frame(maxWidth: 88)
+                    .onSubmit { commitRename(save: true) }
+                    .onExitCommand { commitRename(save: false) }
+            } else {
+                Text(node.name)
+                    .font(.system(size: 11))
+                    .foregroundStyle(
+                        isCut ? Color.secondary.opacity(0.55)
+                            : (node.isHidden ? Color.secondary : Color.primary)
+                    )
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 88)
+            }
         }
         .padding(6)
         .frame(width: 96, height: 100)
@@ -97,32 +124,19 @@ struct FileIconView: View {
         .accessibilityLabel(node.accessibilityLabel)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
         .onTapGesture(count: 2) {
+            cancelPendingRename()
+            if renamingURL != nil { commitRename(save: false) }
             selection = [node.url]
             onActivate(node.url)
         }
         .simultaneousGesture(
             TapGesture().onEnded {
-                if NSEvent.modifierFlags.contains(.command) {
-                    if selection.contains(node.url) {
-                        selection.remove(node.url)
-                    } else {
-                        selection.insert(node.url)
-                    }
-                } else if NSEvent.modifierFlags.contains(.shift), let anchor = selection.first {
-                    // Simple range select by current sort order indices.
-                    if let a = nodes.firstIndex(where: { $0.url == anchor }),
-                       let b = nodes.firstIndex(where: { $0.url == node.url }) {
-                        let range = nodes[min(a, b)...max(a, b)].map(\.url)
-                        selection = Set(range)
-                    } else {
-                        selection = [node.url]
-                    }
-                } else {
-                    selection = [node.url]
-                }
+                handleSingleTap(on: node)
             }
         )
         .onDrag {
+            cancelPendingRename()
+            if renamingURL != nil { commitRename(save: false) }
             let urls = selection.contains(node.url) ? Array(selection) : [node.url]
             if !selection.contains(node.url) {
                 selection = [node.url]
@@ -143,6 +157,104 @@ struct FileIconView: View {
         }
     }
 
+    private func handleSingleTap(on node: FileNode) {
+        if renamingURL != nil, renamingURL != node.url {
+            commitRename(save: true)
+        }
+
+        let modifiers = NSEvent.modifierFlags
+        let alreadySoleSelection =
+            selection.count == 1
+            && selection.contains(node.url)
+            && renamingURL == nil
+
+        if modifiers.contains(.command) {
+            cancelPendingRename()
+            if selection.contains(node.url) {
+                selection.remove(node.url)
+            } else {
+                selection.insert(node.url)
+            }
+            return
+        }
+
+        if modifiers.contains(.shift), let anchor = selection.first {
+            cancelPendingRename()
+            if let a = nodes.firstIndex(where: { $0.url == anchor }),
+               let b = nodes.firstIndex(where: { $0.url == node.url }) {
+                let range = nodes[min(a, b)...max(a, b)].map(\.url)
+                selection = Set(range)
+            } else {
+                selection = [node.url]
+            }
+            return
+        }
+
+        if alreadySoleSelection {
+            scheduleRename(for: node)
+        } else {
+            cancelPendingRename()
+            selection = [node.url]
+        }
+    }
+
+    private func scheduleRename(for node: FileNode) {
+        cancelPendingRename()
+        pendingRenameURL = node.url
+        let work = DispatchWorkItem {
+            pendingRenameWorkItem = nil
+            pendingRenameURL = nil
+            guard selection.count == 1, selection.contains(node.url), renamingURL == nil else { return }
+            beginRename(node)
+        }
+        pendingRenameWorkItem = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + NSEvent.doubleClickInterval + 0.05,
+            execute: work
+        )
+    }
+
+    private func cancelPendingRename() {
+        pendingRenameWorkItem?.cancel()
+        pendingRenameWorkItem = nil
+        pendingRenameURL = nil
+    }
+
+    private func beginRename(_ node: FileNode) {
+        renamingURL = node.url
+        renameText = node.name
+        selection = [node.url]
+        // Defer focus so context-menu dismissal doesn't steal it.
+        DispatchQueue.main.async {
+            renameFieldFocused = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            if renamingURL == node.url {
+                renameFieldFocused = true
+            }
+        }
+    }
+
+    private func beginRenameFromMenu(for node: FileNode) {
+        cancelPendingRename()
+        selection = [node.url]
+        beginRename(node)
+    }
+
+    private func commitRename(save: Bool) {
+        guard let url = renamingURL else { return }
+        let original = nodes.first(where: { $0.url == url })?.name ?? renameText
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        renamingURL = nil
+        renameFieldFocused = false
+
+        guard save, !trimmed.isEmpty, trimmed != original else {
+            renameText = original
+            return
+        }
+        contextActions.onRename(url, trimmed)
+    }
+
     @ViewBuilder
     private func itemMenu(for node: FileNode) -> some View {
         let targets: [URL] = {
@@ -156,6 +268,10 @@ struct FileIconView: View {
             selection = [node.url]
             contextActions.onOpen(node.url)
         }
+        Button("Rename") {
+            beginRenameFromMenu(for: node)
+        }
+        .disabled(selection.contains(node.url) && selection.count != 1)
         Button("Duplicate") { contextActions.onDuplicate(targets) }
         Button("Get Info") { contextActions.onGetInfo(targets) }
 
@@ -184,10 +300,11 @@ struct FileIconView: View {
         Divider()
         Button("Copy Path") { contextActions.onCopyPath(targets) }
 
-        if !contextActions.launchers.isEmpty {
+        let itemLaunchers = contextActions.launchers.matching(isDirectory: node.isDirectory)
+        if !itemLaunchers.isEmpty {
             Divider()
             Menu("Open With") {
-                ForEach(contextActions.launchers) { launcher in
+                ForEach(itemLaunchers) { launcher in
                     Button(launcher.title) {
                         contextActions.onRunLauncher(launcher, targets.first ?? contextActions.currentDirectory)
                     }
