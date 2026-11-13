@@ -210,9 +210,11 @@ struct PreviewPanel: View {
                 PreviewTextView(
                     text: plain,
                     isMonospaced: true,
-                    attributed: canEditText ? nil : highlightedContent(for: plain),
-                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(isDirty)-\(canEditText)",
+                    attributed: highlightedContent(for: plain),
+                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")-\(isDirty)-\(canEditText)",
                     isEditable: canEditText,
+                    syntaxKind: activeFormatter?.syntax,
+                    syntaxTheme: appTheme,
                     onTextChange: { newText in
                         displayContent = newText
                     }

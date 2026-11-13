@@ -13,6 +13,7 @@ enum SystomLogicTests {
         testAccessErrorPermission()
         testFileNodeKindAndAccessibility()
         testVersionCompare()
+        testFormatterSyntaxBinding()
         if failures == 0 {
             print("All tests passed.")
         } else {
@@ -167,5 +168,30 @@ enum SystomLogicTests {
         expect(UpdateChecker.compareVersions("1.2.0", "1.2.0") == .orderedSame, "equal versions")
         expect(UpdateChecker.compareVersions("1.10.0", "1.2.0") == .orderedDescending, "1.10 > 1.2")
         expect(UpdateChecker.compareVersions("1.2.0", "1.2.1") == .orderedAscending, "1.2.0 < 1.2.1")
+    }
+
+    static func testFormatterSyntaxBinding() {
+        expect(ContentFormatter.builtins[0].syntax == .json, "JSON builtin has json syntax")
+        expect(ContentFormatter.builtins[1].syntax == .yaml, "YAML builtin has yaml syntax")
+        expect(ContentFormatter.builtins[2].syntax == .xml, "XML builtin has xml syntax")
+        expect(
+            ContentFormatter.builtins[0].matches(URL(fileURLWithPath: "/tmp/lambda.json")),
+            "JSON matcher hits .json"
+        )
+        expect(
+            ContentFormatter.builtins[1].matches(URL(fileURLWithPath: "/tmp/config.yaml")),
+            "YAML matcher hits .yaml"
+        )
+        expect(
+            ContentFormatter.builtins[1].matches(URL(fileURLWithPath: "/tmp/config.yml")),
+            "YAML matcher hits .yml"
+        )
+
+        let classified = PreviewClassification.classify(
+            url: URL(fileURLWithPath: "/tmp/config.yaml"),
+            rules: [],
+            formatters: ContentFormatter.builtins
+        )
+        expect(classified.activeFormatter?.syntax == .yaml, "YAML file classifies with yaml syntax")
     }
 }

@@ -18,15 +18,33 @@ enum PreviewSyntaxHighlighting {
             .font: font,
             .foregroundColor: theme.syntax.textColor,
         ]
-
-        guard text.count <= maxHighlightCharacters else {
-            return NSAttributedString(string: text, attributes: base)
-        }
-
         let storage = NSMutableAttributedString(string: text, attributes: base)
-        let full = NSRange(location: 0, length: storage.length)
-        let palette = theme.syntax
+        recolor(storage, as: kind, theme: theme, fontSize: fontSize)
+        return storage
+    }
 
+    /// Recolor existing storage in place (keeps undo stacks intact while editing).
+    static func recolor(
+        _ storage: NSMutableAttributedString,
+        as kind: PreviewFormatKind,
+        theme: AppTheme,
+        fontSize: CGFloat = 12
+    ) {
+        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        let full = NSRange(location: 0, length: storage.length)
+        guard full.length > 0 else { return }
+
+        storage.addAttributes(
+            [
+                .font: font,
+                .foregroundColor: theme.syntax.textColor,
+            ],
+            range: full
+        )
+
+        guard storage.string.count <= maxHighlightCharacters else { return }
+
+        let palette = theme.syntax
         switch kind {
         case .json:
             colorJSON(in: storage, range: full, palette: palette)
@@ -35,8 +53,6 @@ enum PreviewSyntaxHighlighting {
         case .xml:
             colorXML(in: storage, range: full, palette: palette)
         }
-
-        return storage
     }
 
     // MARK: - JSON / JSONC

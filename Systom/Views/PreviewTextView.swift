@@ -6,11 +6,14 @@ import SwiftUI
 struct PreviewTextView: NSViewRepresentable {
     var text: String
     var isMonospaced: Bool
-    /// Optional rich text (syntax highlight). Ignored while `isEditable` is true.
+    /// Optional rich text (syntax highlight). Applied for both read-only and editable previews.
     var attributed: NSAttributedString?
     /// Changes when theme / highlight should refresh even if the plain string matches.
     var revision: String = ""
     var isEditable: Bool = false
+    /// When set with `syntaxTheme`, live-edits recolor in place without wiping undo.
+    var syntaxKind: PreviewFormatKind? = nil
+    var syntaxTheme: AppTheme? = nil
     var onTextChange: ((String) -> Void)?
 
     func makeCoordinator() -> Coordinator {
@@ -26,10 +29,8 @@ struct PreviewTextView: NSViewRepresentable {
         scroll.drawsBackground = false
 
         let textView = NSTextView()
-        textView.isEditable = isEditable
         textView.isSelectable = true
         textView.allowsUndo = true
-        textView.isRichText = !isEditable
         textView.importsGraphics = false
         textView.usesFindBar = true
         textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -52,7 +53,9 @@ struct PreviewTextView: NSViewRepresentable {
 
         scroll.documentView = textView
         context.coordinator.textView = textView
+        configure(textView)
         apply(to: textView)
+        syncHighlightConfig(to: context.coordinator)
         context.coordinator.lastRevision = contentKey
         return scroll
     }
@@ -60,12 +63,12 @@ struct PreviewTextView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = context.coordinator.textView else { return }
         context.coordinator.onTextChange = onTextChange
-        textView.isEditable = isEditable
-        textView.isRichText = !isEditable
-        textView.allowsUndo = isEditable
+        syncHighlightConfig(to: context.coordinator)
+        configure(textView)
 
         let key = contentKey
         // While the user is typing, don't reset contents from parent state.
+        // Live recolor happens in textDidChange instead.
         if textView.window?.firstResponder == textView, isEditable {
             context.coordinator.lastRevision = key
             return
@@ -83,22 +86,64 @@ struct PreviewTextView: NSViewRepresentable {
         "\(revision)|\(isEditable)|\(attributed?.length ?? -1)|\(text.hashValue)"
     }
 
+    private var usesSyntaxHighlighting: Bool {
+        attributed != nil || syntaxKind != nil
+    }
+
+    private func syncHighlightConfig(to coordinator: Coordinator) {
+        coordinator.syntaxKind = syntaxKind
+        coordinator.syntaxTheme = syntaxTheme
+    }
+
+    private func configure(_ textView: NSTextView) {
+        textView.isEditable = isEditable
+        textView.allowsUndo = isEditable
+        // Rich text is required for multi-color attributed strings to stick.
+        textView.isRichText = usesSyntaxHighlighting
+    }
+
     private func apply(to textView: NSTextView) {
-        if !isEditable, let attributed {
+        if let attributed {
             textView.textStorage?.setAttributedString(attributed)
+            // Do NOT set textView.textColor / textView.font here — those APIs
+            // recolor/re-font the entire document and wipe syntax attributes.
+            textView.typingAttributes = baseTypingAttributes(from: attributed)
         } else {
             textView.string = text
-            applyFontOnly(to: textView)
+            let attrs = plainTypingAttributes
+            textView.typingAttributes = attrs
+            if let storage = textView.textStorage, storage.length > 0 {
+                storage.addAttributes(attrs, range: NSRange(location: 0, length: storage.length))
+            }
         }
     }
 
-    private func applyFontOnly(to textView: NSTextView) {
+    private func baseTypingAttributes(from attributed: NSAttributedString) -> [NSAttributedString.Key: Any] {
+        let font: NSFont
+        let color: NSColor
+        if attributed.length > 0 {
+            font = (attributed.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+                ?? .monospacedSystemFont(ofSize: 12, weight: .regular)
+            color = (attributed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)
+                ?? syntaxTheme?.syntax.textColor
+                ?? .labelColor
+        } else {
+            font = isMonospaced
+                ? .monospacedSystemFont(ofSize: 12, weight: .regular)
+                : .systemFont(ofSize: 13)
+            color = syntaxTheme?.syntax.textColor ?? .labelColor
+        }
+        return [
+            .font: font,
+            .foregroundColor: color,
+        ]
+    }
+
+    private var plainTypingAttributes: [NSAttributedString.Key: Any] {
         let font: NSFont = isMonospaced
             ? .monospacedSystemFont(ofSize: 12, weight: .regular)
             : .systemFont(ofSize: 13)
-        textView.font = font
-        textView.textColor = .labelColor
-        textView.typingAttributes = [
+        return [
             .font: font,
             .foregroundColor: NSColor.labelColor,
         ]
@@ -108,6 +153,8 @@ struct PreviewTextView: NSViewRepresentable {
         weak var textView: NSTextView?
         var lastRevision: String?
         var onTextChange: ((String) -> Void)?
+        var syntaxKind: PreviewFormatKind?
+        var syntaxTheme: AppTheme?
 
         init(onTextChange: ((String) -> Void)?) {
             self.onTextChange = onTextChange
@@ -115,6 +162,11 @@ struct PreviewTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView else { return }
+            if let kind = syntaxKind,
+               let theme = syntaxTheme,
+               let storage = textView.textStorage {
+                PreviewSyntaxHighlighting.recolor(storage, as: kind, theme: theme)
+            }
             onTextChange?(textView.string)
         }
     }
