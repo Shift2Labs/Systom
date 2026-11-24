@@ -14,6 +14,8 @@ enum SystomLogicTests {
         testFileNodeKindAndAccessibility()
         testVersionCompare()
         testFormatterSyntaxBinding()
+        testVolumeNameValidation()
+        testVolumePathRemap()
         if failures == 0 {
             print("All tests passed.")
         } else {
@@ -193,5 +195,35 @@ enum SystomLogicTests {
             formatters: ContentFormatter.builtins
         )
         expect(classified.activeFormatter?.syntax == .yaml, "YAML file classifies with yaml syntax")
+    }
+
+    static func testVolumeNameValidation() {
+        expect((try? VolumeName.validated("  USB Stick  ")) == "USB Stick", "trims whitespace")
+        expect((try? VolumeName.validated("Backup-2026")) == "Backup-2026", "plain name accepted")
+
+        func error(for name: String) -> VolumeRenameError? {
+            do { _ = try VolumeName.validated(name); return nil } catch {
+                return error as? VolumeRenameError
+            }
+        }
+        expect(error(for: "") == .emptyName, "empty name rejected")
+        expect(error(for: "   \n") == .emptyName, "whitespace-only name rejected")
+        expect(error(for: "a:b") == .invalidName, "colon rejected")
+        expect(error(for: "a/b") == .invalidName, "slash rejected")
+    }
+
+    static func testVolumePathRemap() {
+        let old = "/Volumes/UNTITLED"
+        let new = "/Volumes/Photos"
+        expect(VolumeName.remap(path: old, fromRoot: old, toRoot: new) == new, "root maps to new root")
+        expect(
+            VolumeName.remap(path: old + "/DCIM/100", fromRoot: old, toRoot: new) == new + "/DCIM/100",
+            "nested path keeps suffix"
+        )
+        expect(
+            VolumeName.remap(path: "/Volumes/UNTITLED 1/x", fromRoot: old, toRoot: new) == nil,
+            "sibling volume with shared prefix not remapped"
+        )
+        expect(VolumeName.remap(path: "/Users/me", fromRoot: old, toRoot: new) == nil, "unrelated path ignored")
     }
 }
