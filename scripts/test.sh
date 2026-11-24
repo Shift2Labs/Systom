@@ -27,7 +27,8 @@ swiftc \
   Systom/Services/FileSort.swift \
   Systom/Services/AccessError.swift \
   Systom/Services/PreviewFileRule.swift \
-  Systom/Services/UpdateChecker.swift
+  Systom/Services/UpdateChecker.swift \
+  Systom/Services/VolumeName.swift
 
 echo "==> Running logic tests"
 "$OUT"

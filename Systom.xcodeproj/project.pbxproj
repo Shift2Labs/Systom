@@ -17,6 +17,7 @@
 		C1D2E3F4A5B60718293A4B5C /* ArchiveOps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */; };
 		E3F4A5B6C7D8293A4B5C6D7E /* FavoritesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */; };
 		A5B6C7D8E9F03A4B5C6D7E8F /* LocationsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */; };
+		C1D2E3F4A5B64C7D8E9F0A11 /* VolumeName.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B64C7D8E9F0A12 /* VolumeName.swift */; };
 		C7D8E9F0A1B25C6D7E8F9012 /* AccessError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E9F0A1B2C36D7E8F901234 /* AccessError.swift */; };
 		E9F0A1B2C3D47E8F90123456 /* FileSort.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A1B2C3D4E58F9012345678 /* FileSort.swift */; };
 		F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */; };
@@ -68,6 +69,7 @@
 		D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveOps.swift; sourceTree = "<group>"; };
 		F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesStore.swift; sourceTree = "<group>"; };
 		B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsStore.swift; sourceTree = "<group>"; };
+		C1D2E3F4A5B64C7D8E9F0A12 /* VolumeName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeName.swift; sourceTree = "<group>"; };
 		D8E9F0A1B2C36D7E8F901234 /* AccessError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessError.swift; sourceTree = "<group>"; };
 		F0A1B2C3D4E58F9012345678 /* FileSort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSort.swift; sourceTree = "<group>"; };
 		62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDrop.swift; sourceTree = "<group>"; };
@@ -177,6 +179,7 @@
 				D2E3F4A5B6C718293A4B5C6D /* ArchiveOps.swift */,
 				F4A5B6C7D8E93A4B5C6D7E8F /* FavoritesStore.swift */,
 				B6C7D8E9F0A14B5C6D7E8F90 /* LocationsStore.swift */,
+				C1D2E3F4A5B64C7D8E9F0A12 /* VolumeName.swift */,
 				D8E9F0A1B2C36D7E8F901234 /* AccessError.swift */,
 				F0A1B2C3D4E58F9012345678 /* FileSort.swift */,
 				62C6D7F112E04885B1AD1CF2 /* FileDrop.swift */,
@@ -304,6 +307,7 @@
 				C1D2E3F4A5B60718293A4B5C /* ArchiveOps.swift in Sources */,
 				E3F4A5B6C7D8293A4B5C6D7E /* FavoritesStore.swift in Sources */,
 				A5B6C7D8E9F03A4B5C6D7E8F /* LocationsStore.swift in Sources */,
+				C1D2E3F4A5B64C7D8E9F0A11 /* VolumeName.swift in Sources */,
 				C7D8E9F0A1B25C6D7E8F9012 /* AccessError.swift in Sources */,
 				E9F0A1B2C3D47E8F90123456 /* FileSort.swift in Sources */,
 				F1E9873E8C5D44E08342D755 /* FileDrop.swift in Sources */,

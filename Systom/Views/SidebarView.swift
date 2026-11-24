@@ -11,6 +11,9 @@ struct SidebarView: View {
 
     @State private var dropTarget: URL?
     @State private var pinningFavorites = false
+    @State private var renamingVolume: LocationItem?
+    @State private var volumeNameDraft = ""
+    @State private var renameError: String?
 
     var body: some View {
         List {
@@ -71,6 +74,66 @@ struct SidebarView: View {
         }
         .onAppear {
             locationsStore.refresh()
+        }
+        .alert(
+            "Rename Volume",
+            isPresented: Binding(
+                get: { renamingVolume != nil },
+                set: { if !$0 { renamingVolume = nil } }
+            )
+        ) {
+            TextField("Name", text: $volumeNameDraft)
+            Button("Rename") {
+                if let item = renamingVolume {
+                    commitVolumeRename(item, to: volumeNameDraft)
+                }
+                renamingVolume = nil
+            }
+            Button("Cancel", role: .cancel) {
+                renamingVolume = nil
+            }
+        } message: {
+            if let item = renamingVolume {
+                Text("Enter a new name for “\(item.title)”.")
+            }
+        }
+        .alert(
+            "Couldn’t Rename Volume",
+            isPresented: Binding(
+                get: { renameError != nil },
+                set: { if !$0 { renameError = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { renameError = nil }
+        } message: {
+            Text(renameError ?? "")
+        }
+    }
+
+    private func beginVolumeRename(_ item: LocationItem) {
+        volumeNameDraft = item.title
+        renamingVolume = item
+    }
+
+    private func commitVolumeRename(_ item: LocationItem, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != item.title else { return }
+        let oldRoot = item.url.standardizedFileURL.path
+        Task { @MainActor in
+            do {
+                let newURL = try await locationsStore.renameVolume(item.url, to: trimmed)
+                // Keep the browser pointed at the drive if we were inside it.
+                if let newURL,
+                   let remapped = VolumeName.remap(
+                       path: navigation.currentURL.standardizedFileURL.path,
+                       fromRoot: oldRoot,
+                       toRoot: newURL.standardizedFileURL.path
+                   ) {
+                    navigation.navigate(to: URL(fileURLWithPath: remapped), recordHistory: false)
+                }
+            } catch {
+                renameError = error.localizedDescription
+            }
         }
     }
 
@@ -144,6 +207,22 @@ struct SidebarView: View {
             }
         }
         .listRowBackground(rowBackground(for: item.url, pinning: false))
+        .contextMenu {
+            Button("Open") {
+                navigation.navigate(to: item.url)
+            }
+            if item.isVolume {
+                Button("Rename…") {
+                    beginVolumeRename(item)
+                }
+            }
+            if item.isEjectable {
+                Divider()
+                Button("Eject") {
+                    locationsStore.eject(item.url)
+                }
+            }
+        }
         .onDrop(
             of: [.fileURL],
             isTargeted: Binding(

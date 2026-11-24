@@ -8,6 +8,8 @@ struct LocationItem: Identifiable, Equatable {
     let url: URL
     let systemImage: String
     let isEjectable: Bool
+    /// True for mounted volumes under /Volumes (renameable via the volume name).
+    var isVolume: Bool = false
 }
 
 /// Discovers cloud mounts and volumes for the sidebar Locations section.
@@ -151,13 +153,66 @@ final class LocationsStore: ObservableObject {
                         title: title,
                         url: vol,
                         systemImage: ejectable ? "externaldrive" : "internaldrive",
-                        isEjectable: ejectable
+                        isEjectable: ejectable,
+                        isVolume: true
                     )
                 )
             }
         }
 
         locations = items
+    }
+
+    /// Rename a mounted volume. Tries the volume-name resource value first, then
+    /// falls back to `diskutil rename` (which handles FAT/exFAT flash drives).
+    /// Returns the volume's new mount point when it can be determined.
+    func renameVolume(_ url: URL, to newName: String) async throws -> URL? {
+        let trimmed = try VolumeName.validated(newName)
+
+        try await Task.detached(priority: .userInitiated) {
+            try Self.performVolumeRename(url, to: trimmed)
+        }.value
+
+        refresh()
+        // The mount point usually follows the new name, but may take a moment.
+        for _ in 0..<10 {
+            if let match = locations.first(where: { $0.isVolume && $0.title == trimmed }) {
+                return match.url
+            }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            refresh()
+        }
+        return nil
+    }
+
+    nonisolated private static func performVolumeRename(_ url: URL, to name: String) throws {
+        var target = url
+        var values = URLResourceValues()
+        values.volumeName = name
+        if (try? target.setResourceValues(values)) != nil {
+            return
+        }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
+        process.arguments = ["rename", url.path, name]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+        } catch {
+            throw VolumeRenameError.failed(error.localizedDescription)
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            let output = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            throw VolumeRenameError.failed(
+                output.isEmpty ? "Couldn’t rename the volume." : output
+            )
+        }
     }
 
     @discardableResult
