@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		D0F1A2B3C45D6E7F8091A2B3 /* FileIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E0F1A2B34C5D6E7F8091A2 /* FileIconView.swift */; };
+		E1F2A3B4C5D6E7F8091A2B3C /* FileContextActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A3B4C5D6E7F8091A2B3C4 /* FileContextActions.swift */; };
+		A3B4C5D6E7F8091A2B3C4D5 /* FileContextPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C5D6E7F8091A2B3C4D5E6 /* FileContextPolicy.swift */; };
 		B8D9E0F1A23B4C5D6E7F8091 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C8D9E0F1A24B3C5D6E7F80 /* UpdateChecker.swift */; };
 		FAD7941492234D30B5C43A12 /* DirectoryWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38694171FFF47D1B578146B /* DirectoryWatcher.swift */; };
 		A1D3ACB361A24E899E1B0370 /* FileMoveCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */; };
@@ -59,6 +61,8 @@
 
 /* Begin PBXFileReference section */
 		C9E0F1A2B34C5D6E7F8091A2 /* FileIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileIconView.swift; sourceTree = "<group>"; };
+		F2A3B4C5D6E7F8091A2B3C4 /* FileContextActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileContextActions.swift; sourceTree = "<group>"; };
+		B4C5D6E7F8091A2B3C4D5E6 /* FileContextPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileContextPolicy.swift; sourceTree = "<group>"; };
 		A7C8D9E0F1A24B3C5D6E7F80 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		B38694171FFF47D1B578146B /* DirectoryWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryWatcher.swift; sourceTree = "<group>"; };
 		8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileMoveCoordinator.swift; sourceTree = "<group>"; };
@@ -169,6 +173,7 @@
 				9520161C076B4464AA9B424E /* DirectoryStore.swift */,
 				17651DE7A7FA4C47A6CC01C2 /* NavigationState.swift */,
 				32B5CE717C1A4B20A4808138 /* FileOps.swift */,
+				B4C5D6E7F8091A2B3C4D5E6 /* FileContextPolicy.swift */,
 				C1EBDBE8A955474AB1BD190A /* LauncherStore.swift */,
 				B38694171FFF47D1B578146B /* DirectoryWatcher.swift */,
 				8E3A153F27254F8A8C394826 /* FileMoveCoordinator.swift */,
@@ -215,6 +220,7 @@
 				001B744ED53043209A4C4DF1 /* SidebarView.swift */,
 				A1F7E2C94B8D4E6A9C0B1D2E /* FileTableView.swift */,
 				C9E0F1A2B34C5D6E7F8091A2 /* FileIconView.swift */,
+				F2A3B4C5D6E7F8091A2B3C4 /* FileContextActions.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -296,6 +302,7 @@
 				1E87D55C427345CC95510230 /* DirectoryStore.swift in Sources */,
 				45B01EBA9B97429A8D6C39A5 /* NavigationState.swift in Sources */,
 				F338685F2F7347E084949EEF /* FileOps.swift in Sources */,
+				A3B4C5D6E7F8091A2B3C4D5 /* FileContextPolicy.swift in Sources */,
 				A759F835473349BBAFB2D57B /* LauncherStore.swift in Sources */,
 				FAD7941492234D30B5C43A12 /* DirectoryWatcher.swift in Sources */,
 				A1D3ACB361A24E899E1B0370 /* FileMoveCoordinator.swift in Sources */,
@@ -319,6 +326,7 @@
 				9DAD85CB3DF04CFC831D31A8 /* SidebarView.swift in Sources */,
 				B2E8F3D05C9E5F7B0D1C2E3F /* FileTableView.swift in Sources */,
 				D0F1A2B3C45D6E7F8091A2B3 /* FileIconView.swift in Sources */,
+				E1F2A3B4C5D6E7F8091A2B3C /* FileContextActions.swift in Sources */,
 				36CF267506714560BB8DA224 /* PreviewPDFView.swift in Sources */,
 				B1D75FAEE12E454781873AF3 /* PreviewImageView.swift in Sources */,
 				62915798C2CF4FE7BB966591 /* Theme.swift in Sources */,

@@ -14,6 +14,9 @@ enum SystomLogicTests {
         testFileNodeKindAndAccessibility()
         testVersionCompare()
         testFormatterSyntaxBinding()
+        testFileContextPolicyProtectedFolders()
+        testFileContextPolicyNavigationAfterDelete()
+        testFileContextPolicyNavigationAfterRename()
         if failures == 0 {
             print("All tests passed.")
         } else {
@@ -193,5 +196,61 @@ enum SystomLogicTests {
             formatters: ContentFormatter.builtins
         )
         expect(classified.activeFormatter?.syntax == .yaml, "YAML file classifies with yaml syntax")
+    }
+
+    static func testFileContextPolicyProtectedFolders() {
+        let root = URL(fileURLWithPath: "/")
+        let home = URL(fileURLWithPath: "/Users/demo")
+        let nested = URL(fileURLWithPath: "/Users/demo/.config")
+        let protected: Set<URL> = [root, home]
+
+        expect(FileContextPolicy.isProtectedFolder(root, protected: protected), "/ is protected")
+        expect(FileContextPolicy.isProtectedFolder(home, protected: protected), "tree root is protected")
+        expect(!FileContextPolicy.isProtectedFolder(nested, protected: protected), "child folder is mutable")
+        expect(!FileContextPolicy.canRename([root], protected: protected), "cannot rename /")
+        expect(!FileContextPolicy.canMutate([home], protected: protected), "cannot delete tree root")
+        expect(FileContextPolicy.canRename([nested], protected: protected), "can rename child")
+        expect(FileContextPolicy.canMutate([nested], protected: protected), "can delete child")
+        expect(!FileContextPolicy.canRename([nested, home], protected: protected), "rename needs single target")
+    }
+
+    static func testFileContextPolicyNavigationAfterDelete() {
+        let current = URL(fileURLWithPath: "/Users/demo/Projects/app")
+        let deleted = URL(fileURLWithPath: "/Users/demo/Projects")
+        let sibling = URL(fileURLWithPath: "/Users/demo/Documents")
+
+        let safe = FileContextPolicy.safeNavigationURL(current: current, deleting: [deleted])
+        expect(safe?.path == "/Users/demo", "deleting ancestor navigates to its parent")
+
+        let untouched = FileContextPolicy.safeNavigationURL(current: current, deleting: [sibling])
+        expect(untouched == nil, "deleting unrelated folder leaves navigation alone")
+
+        let selfDelete = FileContextPolicy.safeNavigationURL(
+            current: deleted,
+            deleting: [deleted]
+        )
+        expect(selfDelete?.path == "/Users/demo", "deleting current folder navigates to parent")
+    }
+
+    static func testFileContextPolicyNavigationAfterRename() {
+        let current = URL(fileURLWithPath: "/Users/demo/Projects/app/src")
+        let old = URL(fileURLWithPath: "/Users/demo/Projects")
+        let new = URL(fileURLWithPath: "/Users/demo/Work")
+
+        let rewritten = FileContextPolicy.rewrittenNavigationURL(current: current, from: old, to: new)
+        expect(
+            rewritten?.path == "/Users/demo/Work/app/src",
+            "renaming ancestor rewrites the current path"
+        )
+
+        let same = FileContextPolicy.rewrittenNavigationURL(current: old, from: old, to: new)
+        expect(same?.path == "/Users/demo/Work", "renaming current folder updates current URL")
+
+        let unrelated = FileContextPolicy.rewrittenNavigationURL(
+            current: URL(fileURLWithPath: "/tmp"),
+            from: old,
+            to: new
+        )
+        expect(unrelated == nil, "unrelated rename leaves navigation alone")
     }
 }

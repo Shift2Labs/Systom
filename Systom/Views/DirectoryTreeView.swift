@@ -1,13 +1,23 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import AppKit
 
 struct DirectoryTreeView: View {
     @ObservedObject var store: DirectoryStore
     @ObservedObject var navigation: NavigationState
     @ObservedObject var preferences: AppPreferences
     @ObservedObject var moveCoordinator: FileMoveCoordinator
+    @ObservedObject var clipboard: ClipboardStore
+    @ObservedObject var launchers: LauncherStore
     let rootURL: URL
+    var onNewFile: () -> Void
+    var onNewFolder: () -> Void
+    var onError: (String) -> Void
     var onPerformMove: ([URL], URL) -> Void
+
+    @State private var pendingDelete: [URL]?
+    @State private var infoURLs: [URL]?
+    @ObservedObject private var undoStack = FileUndoStack.shared
 
     var body: some View {
         List {
@@ -18,6 +28,7 @@ struct DirectoryTreeView: View {
                 navigation: navigation,
                 preferences: preferences,
                 moveCoordinator: moveCoordinator,
+                contextActions: treeContextActions,
                 onPerformMove: onPerformMove,
                 depth: 0
             )
@@ -37,6 +48,85 @@ struct DirectoryTreeView: View {
             store.setExpanded(newRoot, true)
             expandToward(navigation.currentURL)
         }
+        .sheet(isPresented: Binding(
+            get: { infoURLs != nil },
+            set: { if !$0 { infoURLs = nil } }
+        )) {
+            if let infoURLs {
+                GetInfoSheet(urls: infoURLs) {
+                    self.infoURLs = nil
+                }
+            }
+        }
+        .alert(
+            "Move to Trash?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            )
+        ) {
+            Button("Move to Trash", role: .destructive) {
+                if let targets = pendingDelete {
+                    performDelete(targets)
+                }
+                pendingDelete = nil
+            }
+            Button("Trash and Don’t Ask") {
+                preferences.confirmBeforeDelete = false
+                if let targets = pendingDelete {
+                    performDelete(targets)
+                }
+                pendingDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingDelete = nil
+            }
+        } message: {
+            Text(deleteConfirmMessage())
+        }
+    }
+
+    private var protectedFolders: Set<URL> {
+        Set([URL(fileURLWithPath: "/"), rootURL.standardizedFileURL])
+    }
+
+    private var treeContextActions: FileContextActions {
+        FileContextActions(
+            currentDirectory: navigation.currentURL,
+            launchers: launchers.launchers,
+            canPaste: !clipboard.isEmpty,
+            cutURLs: clipboard.cutURLs,
+            protectedURLs: protectedFolders,
+            onNewFile: { destination in
+                ensureCurrentDirectory(destination)
+                onNewFile()
+            },
+            onNewFolder: { destination in
+                ensureCurrentDirectory(destination)
+                onNewFolder()
+            },
+            onCut: { urls in
+                guard FileContextPolicy.canMutate(urls, protected: protectedFolders) else { return }
+                clipboard.cut(urls)
+            },
+            onCopy: { urls in clipboard.copy(urls) },
+            onPaste: { destination in paste(into: destination) },
+            onDelete: requestDelete,
+            onDuplicate: duplicate,
+            onGetInfo: { urls in infoURLs = urls },
+            onCompress: compress,
+            onExtract: extractArchives,
+            onRename: rename,
+            onOpen: { url in navigation.navigate(to: url) },
+            onCopyPath: { urls in
+                let text = urls.map(\.path).joined(separator: "\n")
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            },
+            onRunLauncher: { launcher, target in
+                launchers.run(launcher, at: target)
+            }
+        )
     }
 
     private func rootLabel(_ url: URL) -> String {
@@ -65,6 +155,156 @@ struct DirectoryTreeView: View {
             store.loadChildren(of: partial)
         }
     }
+
+    private func ensureCurrentDirectory(_ url: URL) {
+        let destination = url.standardizedFileURL
+        if navigation.currentURL.standardizedFileURL != destination {
+            navigation.navigate(to: destination)
+        }
+    }
+
+    private func paste(into directory: URL) {
+        guard let mode = clipboard.mode, !clipboard.urls.isEmpty else { return }
+        let destination = directory.standardizedFileURL
+        ensureCurrentDirectory(destination)
+        do {
+            let created: [URL]
+            switch mode {
+            case .copy:
+                created = try FileOps.copyItems(clipboard.urls, to: destination)
+                store.refresh(destination)
+            case .cut:
+                let sources = clipboard.urls
+                created = try FileOps.cutPasteItems(sources, to: destination)
+                clipboard.clear()
+                store.noteMoved(
+                    sources: sources,
+                    to: destination,
+                    alsoRefresh: navigation.currentURL
+                )
+            }
+            navigation.selectedURLs = Set(created)
+        } catch {
+            onError(error.localizedDescription)
+        }
+    }
+
+    private func requestDelete(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        guard FileContextPolicy.canMutate(urls, protected: protectedFolders) else { return }
+        if preferences.confirmBeforeDelete {
+            pendingDelete = urls
+        } else {
+            performDelete(urls)
+        }
+    }
+
+    private func deleteConfirmMessage() -> String {
+        guard let pendingDelete else { return "" }
+        let count = pendingDelete.count
+        let names = pendingDelete.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
+        let more = count > 3 ? " and \(count - 3) more" : ""
+        if count == 1 {
+            return "Move “\(names)” to the Trash? You can Put Back with ⌘Z."
+        }
+        return "Move \(names)\(more) to the Trash? You can Put Back with ⌘Z."
+    }
+
+    private func performDelete(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        guard FileContextPolicy.canMutate(urls, protected: protectedFolders) else { return }
+        let safeLocation = FileContextPolicy.safeNavigationURL(
+            current: navigation.currentURL,
+            deleting: urls
+        )
+        do {
+            let trashed = try FileOps.moveToTrash(urls)
+            undoStack.recordTrash(trashed)
+            if clipboard.mode == .cut {
+                clipboard.remove(urls: urls)
+            }
+            store.removeNodes(urls)
+            if let safeLocation {
+                navigation.replaceLocation(with: safeLocation)
+            }
+        } catch {
+            onError(error.localizedDescription)
+        }
+    }
+
+    private func duplicate(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        guard FileContextPolicy.canMutate(urls, protected: protectedFolders) else { return }
+        do {
+            let created = try FileOps.duplicateItems(urls)
+            let parents = Set(urls.map { $0.deletingLastPathComponent().standardizedFileURL })
+            for parent in parents {
+                store.refresh(parent)
+            }
+            store.refresh(navigation.currentURL)
+            navigation.selectedURLs = Set(created)
+        } catch {
+            onError(error.localizedDescription)
+        }
+    }
+
+    private func compress(_ urls: [URL], format: ArchiveOps.Format) {
+        guard !urls.isEmpty else { return }
+        guard FileContextPolicy.canMutate(urls, protected: protectedFolders) else { return }
+        let directory = urls[0].deletingLastPathComponent().standardizedFileURL
+        Task { @MainActor in
+            do {
+                let created = try await ArchiveOps.compress(urls, format: format, in: directory)
+                store.refresh(directory)
+                if navigation.currentURL.standardizedFileURL != directory {
+                    store.refresh(navigation.currentURL)
+                }
+                navigation.selectedURLs = [created]
+            } catch {
+                onError(error.localizedDescription)
+            }
+        }
+    }
+
+    private func extractArchives(_ urls: [URL]) {
+        let archives = urls.filter { ArchiveOps.isArchive($0) }
+        guard !archives.isEmpty else { return }
+        let directory = archives[0].deletingLastPathComponent().standardizedFileURL
+        Task { @MainActor in
+            do {
+                for archive in archives {
+                    try await ArchiveOps.extract(archive, to: directory)
+                }
+                store.refresh(directory)
+                if navigation.currentURL.standardizedFileURL != directory {
+                    store.refresh(navigation.currentURL)
+                }
+            } catch {
+                onError(error.localizedDescription)
+            }
+        }
+    }
+
+    private func rename(_ url: URL, to newName: String) {
+        guard FileContextPolicy.canRename([url], protected: protectedFolders) else { return }
+        do {
+            let newURL = try FileOps.renameItem(at: url, to: newName)
+            store.noteRenamed(from: url, to: newURL)
+            if let rewritten = FileContextPolicy.rewrittenNavigationURL(
+                current: navigation.currentURL,
+                from: url,
+                to: newURL
+            ) {
+                navigation.replaceLocation(with: rewritten)
+            }
+            if clipboard.cutURLs.contains(url.standardizedFileURL) {
+                clipboard.remove(urls: [url])
+            }
+        } catch {
+            onError(error.localizedDescription)
+            store.refresh(url.deletingLastPathComponent())
+        }
+    }
 }
 
 private struct TreeNodeRow: View {
@@ -74,10 +314,14 @@ private struct TreeNodeRow: View {
     @ObservedObject var navigation: NavigationState
     @ObservedObject var preferences: AppPreferences
     @ObservedObject var moveCoordinator: FileMoveCoordinator
+    var contextActions: FileContextActions
     var onPerformMove: ([URL], URL) -> Void
     let depth: Int
 
     @State private var isDropTargeted = false
+    @State private var isRenaming = false
+    @State private var renameText = ""
+    @FocusState private var renameFieldFocused: Bool
 
     private var isHidden: Bool {
         name.hasPrefix(".")
@@ -85,6 +329,10 @@ private struct TreeNodeRow: View {
 
     private var isCurrent: Bool {
         navigation.currentURL.standardizedFileURL == url.standardizedFileURL
+    }
+
+    private var isCut: Bool {
+        contextActions.cutURLs.contains(url.standardizedFileURL)
     }
 
     private var children: [FileNode] {
@@ -108,56 +356,58 @@ private struct TreeNodeRow: View {
                     navigation: navigation,
                     preferences: preferences,
                     moveCoordinator: moveCoordinator,
+                    contextActions: contextActions,
                     onPerformMove: onPerformMove,
                     depth: depth + 1
                 )
             }
         } label: {
-            Button {
-                navigation.navigate(to: url)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "folder.fill")
-                        .foregroundStyle(.secondary)
-                        .font(.system(size: 11))
-                        .accessibilityHidden(true)
-                    Text(name)
-                        .font(.system(size: 12))
-                        .foregroundStyle(isHidden ? .secondary : .primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer(minLength: 0)
-                }
+            labelContent
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(name)
-            .accessibilityValue(isCurrent ? "selected" : "")
-            .accessibilityHint("Go to folder")
-            .accessibilityAddTraits(isCurrent ? [.isSelected, .isButton] : .isButton)
-            .padding(.vertical, 2)
-            .padding(.horizontal, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(
-                        isDropTargeted
-                            ? Color.accentColor.opacity(0.28)
-                            : (isCurrent ? Color.accentColor.opacity(0.18) : Color.clear)
-                    )
-            )
-            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-                Task { @MainActor in
-                    let urls = await FileDrop.loadURLs(from: providers)
-                    guard !urls.isEmpty else { return }
-                    moveCoordinator.requestMove(
-                        urls,
-                        to: url,
-                        confirmBeforeMove: preferences.confirmBeforeMove,
-                        perform: onPerformMove
+                .padding(.vertical, 2)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(
+                            isDropTargeted
+                                ? Color.accentColor.opacity(0.28)
+                                : (isCurrent ? Color.accentColor.opacity(0.18) : Color.clear)
+                        )
+                )
+                .opacity(isCut ? 0.55 : 1)
+                .onTapGesture {
+                    if isRenaming { return }
+                    navigation.navigate(to: url)
+                }
+                .contextMenu {
+                    FileItemContextMenu.itemMenu(
+                        targets: [url],
+                        openURL: url,
+                        isDirectory: true,
+                        actions: contextActions,
+                        containerDirectory: url,
+                        onRequestRename: {
+                            beginRename()
+                        }
                     )
                 }
-                return true
-            }
+                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                    Task { @MainActor in
+                        let urls = await FileDrop.loadURLs(from: providers)
+                        guard !urls.isEmpty else { return }
+                        moveCoordinator.requestMove(
+                            urls,
+                            to: url,
+                            confirmBeforeMove: preferences.confirmBeforeMove,
+                            perform: onPerformMove
+                        )
+                    }
+                    return true
+                }
+                .accessibilityLabel(name)
+                .accessibilityValue(isCurrent ? "selected" : "")
+                .accessibilityHint("Go to folder")
+                .accessibilityAddTraits(isCurrent ? [.isSelected, .isButton] : .isButton)
         }
         .accessibilityElement(children: .contain)
         .onAppear {
@@ -169,5 +419,60 @@ private struct TreeNodeRow: View {
                 store.setExpanded(url, true)
             }
         }
+        .onChange(of: url) { _, _ in
+            if isRenaming {
+                commitRename(save: false)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var labelContent: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "folder.fill")
+                .foregroundStyle(.secondary)
+                .font(.system(size: 11))
+                .accessibilityHidden(true)
+            if isRenaming {
+                TextField("", text: $renameText)
+                    .font(.system(size: 12))
+                    .textFieldStyle(.roundedBorder)
+                    .focused($renameFieldFocused)
+                    .onSubmit { commitRename(save: true) }
+                    .onExitCommand { commitRename(save: false) }
+            } else {
+                Text(name)
+                    .font(.system(size: 12))
+                    .foregroundStyle(isHidden ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func beginRename() {
+        guard FileContextPolicy.canRename([url], protected: contextActions.protectedURLs) else {
+            return
+        }
+        renameText = name
+        isRenaming = true
+        DispatchQueue.main.async {
+            renameFieldFocused = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            if isRenaming {
+                renameFieldFocused = true
+            }
+        }
+    }
+
+    private func commitRename(save: Bool) {
+        guard isRenaming else { return }
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        isRenaming = false
+        renameFieldFocused = false
+        guard save, !trimmed.isEmpty, trimmed != name else { return }
+        contextActions.onRename(url, trimmed)
     }
 }
