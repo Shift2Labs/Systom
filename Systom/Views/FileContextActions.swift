@@ -27,17 +27,24 @@ struct FileContextActions {
     var onRunLauncher: (Launcher, URL) -> Void
 }
 
+/// Clicked item(s) for a shared file context menu.
+struct FileContextMenuSelection {
+    var targets: [URL]
+    var openURL: URL
+    var isDirectory: Bool
+    /// Directory that receives New File / New Folder / Paste.
+    var containerDirectory: URL
+}
+
 /// Shared SwiftUI context menu used by the icon grid and directory tree.
 enum FileItemContextMenu {
     @ViewBuilder
     static func itemMenu(
-        targets: [URL],
-        openURL: URL,
-        isDirectory: Bool,
+        selection: FileContextMenuSelection,
         actions: FileContextActions,
-        containerDirectory: URL,
         onRequestRename: (() -> Void)?
     ) -> some View {
+        let targets = selection.targets
         let protected = actions.protectedURLs
         let canRename = FileContextPolicy.canRename(targets, protected: protected)
             && onRequestRename != nil
@@ -45,7 +52,7 @@ enum FileItemContextMenu {
         let extractable = targets.filter { ArchiveOps.isArchive($0) }
 
         Button("Open") {
-            actions.onOpen(openURL)
+            actions.onOpen(selection.openURL)
         }
 
         Button("Rename") {
@@ -73,14 +80,14 @@ enum FileItemContextMenu {
             .disabled(extractable.isEmpty)
 
         Divider()
-        Button("New File") { actions.onNewFile(containerDirectory) }
-        Button("New Folder") { actions.onNewFolder(containerDirectory) }
+        Button("New File") { actions.onNewFile(selection.containerDirectory) }
+        Button("New Folder") { actions.onNewFolder(selection.containerDirectory) }
         Divider()
         Button("Cut") { actions.onCut(targets) }
             .disabled(!canMutate)
         Button("Copy") { actions.onCopy(targets) }
             .disabled(targets.isEmpty)
-        Button("Paste") { actions.onPaste(containerDirectory) }
+        Button("Paste") { actions.onPaste(selection.containerDirectory) }
             .disabled(!actions.canPaste)
         Button("Delete", role: .destructive) { actions.onDelete(targets) }
             .disabled(!canMutate)
@@ -88,13 +95,13 @@ enum FileItemContextMenu {
         Button("Copy Path") { actions.onCopyPath(targets) }
             .disabled(targets.isEmpty)
 
-        let itemLaunchers = actions.launchers.matching(isDirectory: isDirectory)
+        let itemLaunchers = actions.launchers.matching(isDirectory: selection.isDirectory)
         if !itemLaunchers.isEmpty {
             Divider()
             Menu("Open With") {
                 ForEach(itemLaunchers) { launcher in
                     Button(launcher.title) {
-                        actions.onRunLauncher(launcher, openURL)
+                        actions.onRunLauncher(launcher, selection.openURL)
                     }
                 }
             }

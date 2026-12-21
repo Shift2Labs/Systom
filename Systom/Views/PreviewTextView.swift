@@ -77,7 +77,7 @@ struct PreviewTextView: NSViewRepresentable {
         context.coordinator.lastRevision = key
         let selected = textView.selectedRanges
         apply(to: textView)
-        if selected.count > 0 {
+        if !selected.isEmpty {
             textView.selectedRanges = selected
         }
     }

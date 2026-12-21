@@ -68,5 +68,4 @@ final class DirectoryWatcher {
             self?.onChange?(url.standardizedFileURL)
         }
     }
-
 }

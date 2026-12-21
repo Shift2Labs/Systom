@@ -140,11 +140,13 @@ struct FileIconView: View {
                 return [node.url]
             }()
             FileItemContextMenu.itemMenu(
-                targets: targets,
-                openURL: node.url,
-                isDirectory: node.isDirectory,
+                selection: FileContextMenuSelection(
+                    targets: targets,
+                    openURL: node.url,
+                    isDirectory: node.isDirectory,
+                    containerDirectory: contextActions.currentDirectory
+                ),
                 actions: contextActions,
-                containerDirectory: contextActions.currentDirectory,
                 onRequestRename: {
                     beginRenameFromMenu(for: node)
                 }

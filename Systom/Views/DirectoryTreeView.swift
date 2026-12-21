@@ -381,11 +381,13 @@ private struct TreeNodeRow: View {
                 }
                 .contextMenu {
                     FileItemContextMenu.itemMenu(
-                        targets: [url],
-                        openURL: url,
-                        isDirectory: true,
+                        selection: FileContextMenuSelection(
+                            targets: [url],
+                            openURL: url,
+                            isDirectory: true,
+                            containerDirectory: url
+                        ),
                         actions: contextActions,
-                        containerDirectory: url,
                         onRequestRename: {
                             beginRename()
                         }
