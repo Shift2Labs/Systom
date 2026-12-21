@@ -150,7 +150,7 @@ struct FileListView: View {
                     guard !urls.isEmpty else { return }
                     clipboard.cut(urls)
                 },
-                onPaste: paste,
+                onPaste: { paste(into: navigation.currentURL) },
                 onDelete: { requestDelete(Array(selection)) },
                 onSelectAll: selectAll
             )
@@ -265,18 +265,29 @@ struct FileListView: View {
             launchers: launchers.launchers,
             canPaste: !clipboard.isEmpty,
             cutURLs: clipboard.cutURLs,
-            onNewFile: onNewFile,
-            onNewFolder: onNewFolder,
+            protectedURLs: [URL(fileURLWithPath: "/")],
+            onNewFile: { destination in
+                ensureCurrentDirectory(destination)
+                onNewFile()
+            },
+            onNewFolder: { destination in
+                ensureCurrentDirectory(destination)
+                onNewFolder()
+            },
             onCut: { urls in clipboard.cut(urls) },
             onCopy: { urls in clipboard.copy(urls) },
-            onPaste: paste,
+            onPaste: { destination in paste(into: destination) },
             onDelete: requestDelete,
             onDuplicate: duplicate,
             onGetInfo: { urls in infoURLs = urls },
             onCompress: compress,
             onExtract: extractArchives,
             onRename: rename,
-            onOpen: { url in navigation.openSelectionOrURL(url) },
+            onOpen: { url in
+                selection = [url]
+                navigation.selectedURLs = selection
+                navigation.openSelectionOrURL(url)
+            },
             onCopyPath: { urls in
                 let text = urls.map(\.path).joined(separator: "\n")
                 NSPasteboard.general.clearContents()
@@ -286,6 +297,13 @@ struct FileListView: View {
                 launchers.run(launcher, at: target)
             }
         )
+    }
+
+    private func ensureCurrentDirectory(_ url: URL) {
+        let destination = url.standardizedFileURL
+        if navigation.currentURL.standardizedFileURL != destination {
+            navigation.navigate(to: destination)
+        }
     }
 
     private var tablePane: some View {
@@ -339,7 +357,7 @@ struct FileListView: View {
             guard !urls.isEmpty else { return }
             clipboard.copy(urls)
         }
-        editBridge.onPaste = paste
+        editBridge.onPaste = { paste(into: navigation.currentURL) }
         editBridge.onDelete = { requestDelete(Array(selection)) }
         editBridge.onSelectAll = selectAll
         editBridge.onUndo = { applyUndoRedo(undo: true) }
@@ -367,21 +385,23 @@ struct FileListView: View {
         navigation.selectedURLs = selection
     }
 
-    private func paste() {
+    private func paste(into directory: URL) {
         guard let mode = clipboard.mode, !clipboard.urls.isEmpty else { return }
+        let destination = directory.standardizedFileURL
+        ensureCurrentDirectory(destination)
         do {
             let created: [URL]
             switch mode {
             case .copy:
-                created = try FileOps.copyItems(clipboard.urls, to: navigation.currentURL)
-                store.refresh(navigation.currentURL)
+                created = try FileOps.copyItems(clipboard.urls, to: destination)
+                store.refresh(destination)
             case .cut:
                 let sources = clipboard.urls
-                created = try FileOps.cutPasteItems(sources, to: navigation.currentURL)
+                created = try FileOps.cutPasteItems(sources, to: destination)
                 clipboard.clear()
                 store.noteMoved(
                     sources: sources,
-                    to: navigation.currentURL,
+                    to: destination,
                     alsoRefresh: navigation.currentURL
                 )
             }
@@ -395,6 +415,7 @@ struct FileListView: View {
     private func requestDelete(_ urls: [URL]) {
         let targets = urls.isEmpty ? Array(selection) : urls
         guard !targets.isEmpty else { return }
+        guard FileContextPolicy.canMutate(targets, protected: [URL(fileURLWithPath: "/")]) else { return }
         if preferences.confirmBeforeDelete {
             pendingDelete = targets
         } else {
@@ -416,6 +437,11 @@ struct FileListView: View {
     private func performDelete(_ urls: [URL]) {
         let targets = urls
         guard !targets.isEmpty else { return }
+        guard FileContextPolicy.canMutate(targets, protected: [URL(fileURLWithPath: "/")]) else { return }
+        let safeLocation = FileContextPolicy.safeNavigationURL(
+            current: navigation.currentURL,
+            deleting: targets
+        )
         do {
             let trashed = try FileOps.moveToTrash(targets)
             undoStack.recordTrash(trashed)
@@ -426,6 +452,9 @@ struct FileListView: View {
             selection = Set(selection.filter { !gone.contains($0.standardizedFileURL) })
             navigation.selectedURLs = selection
             store.removeNodes(targets)
+            if let safeLocation {
+                navigation.replaceLocation(with: safeLocation)
+            }
             refreshEditCommandState()
         } catch {
             onError(error.localizedDescription)
@@ -465,6 +494,7 @@ struct FileListView: View {
     private func duplicate(_ urls: [URL]) {
         let targets = urls.isEmpty ? Array(selection) : urls
         guard !targets.isEmpty else { return }
+        guard FileContextPolicy.canMutate(targets, protected: [URL(fileURLWithPath: "/")]) else { return }
         do {
             let created = try FileOps.duplicateItems(targets)
             store.refresh(navigation.currentURL)
@@ -508,9 +538,17 @@ struct FileListView: View {
     }
 
     private func rename(_ url: URL, to newName: String) {
+        guard FileContextPolicy.canRename([url], protected: [URL(fileURLWithPath: "/")]) else { return }
         do {
             let newURL = try FileOps.renameItem(at: url, to: newName)
             store.noteRenamed(from: url, to: newURL)
+            if let rewritten = FileContextPolicy.rewrittenNavigationURL(
+                current: navigation.currentURL,
+                from: url,
+                to: newURL
+            ) {
+                navigation.replaceLocation(with: rewritten)
+            }
             selection = [newURL]
             navigation.selectedURLs = selection
             if clipboard.cutURLs.contains(url.standardizedFileURL) {

@@ -25,6 +25,7 @@ swiftc \
   Systom/Services/PreviewFormatting.swift \
   Systom/Services/PreviewSyntaxHighlighting.swift \
   Systom/Services/FileOps.swift \
+  Systom/Services/FileContextPolicy.swift \
   Systom/Services/FileUndoStack.swift \
   Systom/Services/FileSort.swift \
   Systom/Services/AccessError.swift \

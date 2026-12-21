@@ -38,7 +38,7 @@ struct FileIconView: View {
             return true
         }
         .contextMenu {
-            emptyBackgroundMenu
+            FileItemContextMenu.emptyBackgroundMenu(actions: contextActions)
         }
         .onChange(of: selection) { _, newSelection in
             if let renamingURL, !newSelection.contains(renamingURL) || newSelection.count != 1 {
@@ -46,26 +46,6 @@ struct FileIconView: View {
             }
             if let pending = pendingRenameURL, !newSelection.contains(pending) {
                 cancelPendingRename()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var emptyBackgroundMenu: some View {
-        Button("New File") { contextActions.onNewFile() }
-        Button("New Folder") { contextActions.onNewFolder() }
-        Divider()
-        Button("Paste") { contextActions.onPaste() }
-            .disabled(!contextActions.canPaste)
-        let folderLaunchers = contextActions.launchers.matching(isDirectory: true)
-        if !folderLaunchers.isEmpty {
-            Divider()
-            Menu("Open With") {
-                ForEach(folderLaunchers) { launcher in
-                    Button(launcher.title) {
-                        contextActions.onRunLauncher(launcher, contextActions.currentDirectory)
-                    }
-                }
             }
         }
     }
@@ -153,7 +133,24 @@ struct FileIconView: View {
             return true
         }
         .contextMenu {
-            itemMenu(for: node)
+            let targets: [URL] = {
+                if selection.contains(node.url) {
+                    return selection.sorted { $0.path < $1.path }
+                }
+                return [node.url]
+            }()
+            FileItemContextMenu.itemMenu(
+                selection: FileContextMenuSelection(
+                    targets: targets,
+                    openURL: node.url,
+                    isDirectory: node.isDirectory,
+                    containerDirectory: contextActions.currentDirectory
+                ),
+                actions: contextActions,
+                onRequestRename: {
+                    beginRenameFromMenu(for: node)
+                }
+            )
         }
     }
 
@@ -253,64 +250,6 @@ struct FileIconView: View {
             return
         }
         contextActions.onRename(url, trimmed)
-    }
-
-    @ViewBuilder
-    private func itemMenu(for node: FileNode) -> some View {
-        let targets: [URL] = {
-            if selection.contains(node.url) {
-                return selection.sorted { $0.path < $1.path }
-            }
-            return [node.url]
-        }()
-
-        Button("Open") {
-            selection = [node.url]
-            contextActions.onOpen(node.url)
-        }
-        Button("Rename") {
-            beginRenameFromMenu(for: node)
-        }
-        .disabled(selection.contains(node.url) && selection.count != 1)
-        Button("Duplicate") { contextActions.onDuplicate(targets) }
-        Button("Get Info") { contextActions.onGetInfo(targets) }
-
-        Menu("Compress") {
-            ForEach(ArchiveOps.Format.allCases, id: \.rawValue) { format in
-                Button(format.title) {
-                    contextActions.onCompress(targets, format)
-                }
-                .disabled(format == .gzip && targets.count != 1)
-            }
-        }
-
-        let extractable = targets.filter { ArchiveOps.isArchive($0) }
-        Button("Extract Here") { contextActions.onExtract(extractable) }
-            .disabled(extractable.isEmpty)
-
-        Divider()
-        Button("New File") { contextActions.onNewFile() }
-        Button("New Folder") { contextActions.onNewFolder() }
-        Divider()
-        Button("Cut") { contextActions.onCut(targets) }
-        Button("Copy") { contextActions.onCopy(targets) }
-        Button("Paste") { contextActions.onPaste() }
-            .disabled(!contextActions.canPaste)
-        Button("Delete", role: .destructive) { contextActions.onDelete(targets) }
-        Divider()
-        Button("Copy Path") { contextActions.onCopyPath(targets) }
-
-        let itemLaunchers = contextActions.launchers.matching(isDirectory: node.isDirectory)
-        if !itemLaunchers.isEmpty {
-            Divider()
-            Menu("Open With") {
-                ForEach(itemLaunchers) { launcher in
-                    Button(launcher.title) {
-                        contextActions.onRunLauncher(launcher, targets.first ?? contextActions.currentDirectory)
-                    }
-                }
-            }
-        }
     }
 
     private func symbolName(for node: FileNode) -> String {

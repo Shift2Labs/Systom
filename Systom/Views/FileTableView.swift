@@ -1,27 +1,6 @@
 import AppKit
 import SwiftUI
 
-struct FileContextActions {
-    var currentDirectory: URL
-    var launchers: [Launcher]
-    var canPaste: Bool
-    var cutURLs: Set<URL>
-    var onNewFile: () -> Void
-    var onNewFolder: () -> Void
-    var onCut: ([URL]) -> Void
-    var onCopy: ([URL]) -> Void
-    var onPaste: () -> Void
-    var onDelete: ([URL]) -> Void
-    var onDuplicate: ([URL]) -> Void
-    var onGetInfo: ([URL]) -> Void
-    var onCompress: ([URL], ArchiveOps.Format) -> Void
-    var onExtract: ([URL]) -> Void
-    var onRename: (URL, String) -> Void
-    var onOpen: (URL) -> Void
-    var onCopyPath: ([URL]) -> Void
-    var onRunLauncher: (Launcher, URL) -> Void
-}
-
 /// AppKit-backed file table — selection, sort headers, drag-drop move, context menu.
 struct FileTableView: NSViewRepresentable {
     var nodes: [FileNode]
@@ -491,15 +470,19 @@ struct FileTableView: NSViewRepresentable {
                 targets = []
             }
 
+            let protected = actions.protectedURLs
+            let canRename = FileContextPolicy.canRename(targets, protected: protected)
+            let canMutate = FileContextPolicy.canMutate(targets, protected: protected)
+
             if let first = targets.first {
                 menu.addItem(menuItem("Open", action: #selector(ctxOpen(_:)), represented: first))
                 let renameItem = menuItem("Rename", action: #selector(ctxRename(_:)), key: "\r")
-                renameItem.isEnabled = targets.count == 1
+                renameItem.isEnabled = canRename
                 renameItem.keyEquivalentModifierMask = []
                 menu.addItem(renameItem)
 
                 let dupItem = menuItem("Duplicate", action: #selector(ctxDuplicate(_:)), key: "d")
-                dupItem.isEnabled = !targets.isEmpty
+                dupItem.isEnabled = canMutate
                 menu.addItem(dupItem)
 
                 let infoItem = menuItem("Get Info", action: #selector(ctxGetInfo(_:)), key: "i")
@@ -522,7 +505,7 @@ struct FileTableView: NSViewRepresentable {
                 }
                 let compress = NSMenuItem(title: "Compress", action: nil, keyEquivalent: "")
                 compress.submenu = compressMenu
-                compress.isEnabled = !targets.isEmpty
+                compress.isEnabled = canMutate
                 menu.addItem(compress)
 
                 let extractable = targets.filter { ArchiveOps.isArchive($0) }
@@ -538,7 +521,7 @@ struct FileTableView: NSViewRepresentable {
             menu.addItem(.separator())
 
             let cutItem = menuItem("Cut", action: #selector(ctxCut(_:)), key: "x")
-            cutItem.isEnabled = !targets.isEmpty
+            cutItem.isEnabled = canMutate
             menu.addItem(cutItem)
 
             let copyItem = menuItem("Copy", action: #selector(ctxCopy(_:)), key: "c")
@@ -556,7 +539,7 @@ struct FileTableView: NSViewRepresentable {
             )
             deleteItem.target = self
             deleteItem.keyEquivalentModifierMask = [.command]
-            deleteItem.isEnabled = !targets.isEmpty
+            deleteItem.isEnabled = canMutate
             menu.addItem(deleteItem)
 
             if !targets.isEmpty {
@@ -621,8 +604,13 @@ struct FileTableView: NSViewRepresentable {
             beginRenameForSelection()
         }
 
-        @objc func ctxNewFile(_ sender: Any?) { parent.contextActions.onNewFile() }
-        @objc func ctxNewFolder(_ sender: Any?) { parent.contextActions.onNewFolder() }
+        @objc func ctxNewFile(_ sender: Any?) {
+            parent.contextActions.onNewFile(parent.contextActions.currentDirectory)
+        }
+
+        @objc func ctxNewFolder(_ sender: Any?) {
+            parent.contextActions.onNewFolder(parent.contextActions.currentDirectory)
+        }
 
         func beginRenameForSelection() {
             if isRenaming {
@@ -803,7 +791,7 @@ struct FileTableView: NSViewRepresentable {
         }
 
         @objc func ctxPaste(_ sender: Any?) {
-            parent.contextActions.onPaste()
+            parent.contextActions.onPaste(parent.contextActions.currentDirectory)
         }
 
         @objc func ctxDelete(_ sender: Any?) {

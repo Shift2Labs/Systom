@@ -77,6 +77,21 @@ final class NavigationState: ObservableObject {
         selectedURLs = []
     }
 
+    /// Update the current folder in place (no history) — used after rename/delete of the
+    /// current path or an ancestor so Back does not return to a missing location.
+    func replaceLocation(with url: URL) {
+        let standardized = url.standardizedFileURL
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: standardized.path, isDirectory: &isDir),
+              isDir.boolValue else {
+            pathInvalid = true
+            return
+        }
+        pathInvalid = false
+        currentURL = standardized
+        selectedURLs = []
+    }
+
     func goUp() {
         let parent = currentURL.deletingLastPathComponent()
         if parent.path != currentURL.path {

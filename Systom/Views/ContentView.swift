@@ -43,7 +43,12 @@ struct ContentView: View {
                 navigation: navigation,
                 preferences: preferences,
                 moveCoordinator: moveCoordinator,
+                clipboard: clipboard,
+                launchers: launchers,
                 rootURL: treeRoot,
+                onNewFile: { showNewFile = true },
+                onNewFolder: { showNewFolder = true },
+                onError: { fileOpError = $0 },
                 onPerformMove: performMove
             )
             .id(treeRoot.path)
