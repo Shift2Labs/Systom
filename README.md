@@ -101,7 +101,7 @@ Systom checks [GitHub Releases](https://github.com/kbrowns/Systom/releases) for 
 
 ```bash
 ./scripts/package-dmg.sh
-# → dist/Systom-1.3.1.dmg
+# → dist/Systom-1.4.0.dmg
 ```
 
 The script prefers `xcodebuild` Release, and falls back to `swiftc` if the Xcode CLI plugins are unavailable. The DMG contains `Systom.app` and an **Applications** symlink (drag to install).
@@ -133,7 +133,7 @@ Workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
 | Trigger | Behavior |
 | --- | --- |
 | Push / PR to `main` | Build DMG (Developer ID when secrets present, else ad-hoc), upload artifact |
-| Tag `v*` (e.g. `v1.3.1`) | Attach DMG to a GitHub Release (sign + notarize only when Apple secrets are set) |
+| Tag `v*` (e.g. `v1.4.0`) | Attach DMG to a GitHub Release (sign + notarize only when Apple secrets are set) |
 | Manual | **Actions → Package DMG → Run workflow** |
 
 ### Optional secrets (for signed / notarized releases)

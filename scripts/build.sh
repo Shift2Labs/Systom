@@ -67,7 +67,7 @@ build_swiftc() {
 	<key>CFBundleIconName</key><string>AppIcon</string>
 	<key>CFBundleName</key><string>Systom</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.3.1</string>
+	<key>CFBundleShortVersionString</key><string>1.4.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
