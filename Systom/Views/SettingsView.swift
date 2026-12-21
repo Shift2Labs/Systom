@@ -78,8 +78,12 @@ struct SettingsView: View {
                 } header: {
                     Text("Formatters")
                 } footer: {
-                    Text("Built-ins ship with Systom. Command formatters read file contents on stdin and must print the formatted result on stdout. Use {path} for the file path. Match patterns (one regex per line) associate the formatter with file types.")
-                        .font(.caption)
+                    Text(
+                        "Built-ins ship with Systom. Command formatters read file contents on stdin "
+                            + "and must print the formatted result on stdout. Use {path} for the file path. "
+                            + "Match patterns (one regex per line) associate the formatter with file types."
+                    )
+                    .font(.caption)
                 }
 
                 Section {

@@ -17,17 +17,24 @@ swiftc \
   -target "${ARCH}-apple-macos14.0" \
   -sdk "$SDK" \
   -framework AppKit \
+  -framework SwiftUI \
   -o "$OUT" \
   Tests/SystomLogicTests.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \
   Systom/Services/PreviewFormatting.swift \
+  Systom/Services/PreviewSyntaxHighlighting.swift \
   Systom/Services/FileOps.swift \
   Systom/Services/FileUndoStack.swift \
   Systom/Services/FileSort.swift \
   Systom/Services/AccessError.swift \
   Systom/Services/PreviewFileRule.swift \
-  Systom/Services/UpdateChecker.swift
+  Systom/Services/UpdateChecker.swift \
+  Systom/Services/ArchiveOps.swift \
+  Systom/Services/MarkdownHTML.swift \
+  Systom/Services/Theme.swift \
+  Systom/Services/AppPreferences.swift \
+  Systom/Services/NavigationState.swift
 
 echo "==> Running logic tests"
 "$OUT"

@@ -95,9 +95,8 @@ struct ContentFormatter: Identifiable, Codable, Equatable, Hashable, Sendable {
         ContentFormatter(
             name: "Node JSON",
             kind: .command,
-            command: #"""
-            node -e 'let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.stdout.write(JSON.stringify(JSON.parse(s),null,2)+"\n")}catch(e){console.error(String(e));process.exit(1)}})'
-            """#,
+            // swiftlint:disable:next line_length
+            command: #"node -e 'let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.stdout.write(JSON.stringify(JSON.parse(s),null,2)+"\n")}catch(e){console.error(String(e));process.exit(1)}})'"#,
             syntax: .json,
             matchPatterns: [#"(?i)\.json5$"#],
             isBuiltin: false
