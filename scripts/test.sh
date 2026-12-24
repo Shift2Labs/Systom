@@ -20,6 +20,7 @@ swiftc \
   -framework SwiftUI \
   -o "$OUT" \
   Tests/SystomLogicTests.swift \
+  Tests/HarnessLogicTests.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \
   Systom/Models/Launcher.swift \

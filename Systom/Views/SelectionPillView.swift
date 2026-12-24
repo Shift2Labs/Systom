@@ -44,7 +44,7 @@ struct SelectionPillView: View {
                 Capsule(style: .continuous)
                     .fill(isDropTargeted ? Color.accentColor.opacity(0.35) : Color(nsColor: .controlBackgroundColor))
                     .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-            }
+            )
             .overlay(
                 Capsule(style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
