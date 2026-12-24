@@ -44,6 +44,9 @@ enum HarnessLaunchError: LocalizedError {
 
 /// Default harness launcher (Claude Code Terminal + VS Code workspace).
 struct HarnessLauncher: HarnessLaunching {
+    /// Visual Studio Code bundle identifier — never open `.code-workspace` via generic URL handlers.
+    static let vsCodeBundleIdentifier = "com.microsoft.VSCode"
+
     var runProcess: @Sendable (URL, [String], URL?, [String: String]?) throws -> Void = { exe, args, cwd, env in
         let process = Process()
         process.executableURL = exe
@@ -66,9 +69,15 @@ struct HarnessLauncher: HarnessLaunching {
         }
     }
 
-    var openURLs: @Sendable ([URL]) -> Bool = { urls in
-        guard !urls.isEmpty else { return false }
-        return urls.allSatisfy { NSWorkspace.shared.open($0) }
+    /// Resolves the VS Code `code` CLI when present and executable.
+    var resolveVSCodeCLI: @Sendable () -> URL? = { Self.defaultVSCodeCLI() }
+
+    /// Writes a `.code-workspace` for the given directories (injectable for tests).
+    var writeWorkspace: @Sendable ([String], Bool) throws -> URL = { directories, loadClaudeMD in
+        try VSCodeWorkspaceBuilder.writeWorkspaceFile(
+            directories: directories,
+            loadClaudeMDFromAddedDirectories: loadClaudeMD
+        )
     }
 
     func launch(
@@ -137,48 +146,61 @@ struct HarnessLauncher: HarnessLaunching {
         directories: [String],
         settings: HarnessLaunchSettings
     ) throws {
-        let workspace = try VSCodeWorkspaceBuilder.writeWorkspaceFile(
-            directories: directories,
-            loadClaudeMDFromAddedDirectories: settings.loadClaudeMDFromAddedDirectories
+        let workspace = try writeWorkspace(
+            directories,
+            settings.loadClaudeMDFromAddedDirectories
         )
-        // Prefer `code` CLI when on PATH; fall back to NSWorkspace / open -a.
-        if whichCode() != nil {
-            try runProcess(
-                URL(fileURLWithPath: "/bin/zsh"),
-                ["-lc", "code \(ShellEscape.singleQuoted(workspace.path))"],
-                nil,
-                nil
-            )
+
+        // Prefer the bundled `code` CLI when we can resolve it directly.
+        if let cli = resolveVSCodeCLI() {
+            try runProcess(cli, [workspace.path], nil, nil)
             return
         }
-        let opened = openURLs([workspace])
-        if !opened {
+
+        // Force Visual Studio Code by bundle ID — never hand `.code-workspace`
+        // to the generic URL handler (which may open Cursor / other editors).
+        do {
             try runProcess(
                 URL(fileURLWithPath: "/usr/bin/open"),
-                ["-a", "Visual Studio Code", workspace.path],
+                ["-b", Self.vsCodeBundleIdentifier, workspace.path],
                 nil,
                 nil
             )
+        } catch {
+            do {
+                try runProcess(
+                    URL(fileURLWithPath: "/usr/bin/open"),
+                    ["-a", "Visual Studio Code", workspace.path],
+                    nil,
+                    nil
+                )
+            } catch {
+                throw HarnessLaunchError.vsCodeOpenFailed
+            }
         }
     }
 
-    private func whichCode() -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/which")
-        process.arguments = ["code"]
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            guard process.terminationStatus == 0 else { return nil }
-            let data = out.fileHandleForReading.readDataToEndOfFile()
-            let path = String(data: data, encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return (path?.isEmpty == false) ? path : nil
-        } catch {
-            return nil
+    /// Looks up VS Code's bundled `code` CLI by known install paths / bundle ID.
+    static func defaultVSCodeCLI(
+        applicationURL: (String) -> URL? = { bundleID in
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        },
+        isExecutable: (String) -> Bool = { path in
+            FileManager.default.isExecutableFile(atPath: path)
         }
+    ) -> URL? {
+        var candidates: [URL] = []
+        if let appURL = applicationURL(vsCodeBundleIdentifier) {
+            candidates.append(
+                appURL.appendingPathComponent("Contents/Resources/app/bin/code")
+            )
+        }
+        candidates.append(
+            URL(fileURLWithPath: "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code")
+        )
+        for url in candidates where isExecutable(url.path) {
+            return url
+        }
+        return nil
     }
 }

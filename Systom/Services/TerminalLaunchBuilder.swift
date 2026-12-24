@@ -15,11 +15,14 @@ enum TerminalLaunchBuilder {
         let escapedLine = appleScriptEscaped(interactiveLine)
         switch app {
         case .iterm2:
+            // Cold launch: iTerm opens an empty window on activate — reuse it.
+            // Already running: always create a fresh window for the command.
             return """
+            set wasRunning to application "iTerm" is running
             tell application "iTerm"
               activate
-              if (count of windows) = 0 then
-                create window with default profile
+              if (not wasRunning) and ((count of windows) > 0) then
+                -- reuse the window iTerm created on launch
               else
                 create window with default profile
               end if
@@ -29,10 +32,23 @@ enum TerminalLaunchBuilder {
             end tell
             """
         case .terminal:
+            // Cold launch: activate first, then run in the front window so we
+            // don't get an extra empty window from `do script` alone.
+            // Already running: `do script` opens one new window, then activate.
             return """
+            set wasRunning to application "Terminal" is running
             tell application "Terminal"
-              activate
-              do script "\(escapedLine)"
+              if not wasRunning then
+                activate
+                if (count of windows) = 0 then
+                  do script "\(escapedLine)"
+                else
+                  do script "\(escapedLine)" in front window
+                end if
+              else
+                do script "\(escapedLine)"
+                activate
+              end if
             end tell
             """
         case .ghostty:

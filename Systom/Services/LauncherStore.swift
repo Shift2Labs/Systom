@@ -39,6 +39,17 @@ final class LauncherStore: ObservableObject {
         launchers.removeAll { $0.id == id }
     }
 
+    func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        launchers.move(fromOffsets: source, toOffset: destination)
+    }
+
+    func move(id: UUID, direction: Int) {
+        guard let index = launchers.firstIndex(where: { $0.id == id }) else { return }
+        let newIndex = index + direction
+        guard launchers.indices.contains(newIndex) else { return }
+        launchers.swapAt(index, newIndex)
+    }
+
     /// Runs the launcher with `{path}` set to `target` (file or directory).
     func run(_ launcher: Launcher, at target: URL) {
         lastError = nil

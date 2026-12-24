@@ -117,10 +117,37 @@ extension SystomLogicTests {
         let iterm = TerminalLaunchBuilder.launchScript(app: .iterm2, interactiveLine: line)
         expect(iterm.contains("tell application \"iTerm\""), "iTerm AppleScript")
         expect(iterm.contains("write text"), "iTerm write text")
+        expect(
+            iterm.contains("set wasRunning to application \"iTerm\" is running"),
+            "iTerm checks running before activate"
+        )
+        expect(
+            iterm.contains("if (not wasRunning) and ((count of windows) > 0) then"),
+            "iTerm reuses cold-launch window"
+        )
+        expect(
+            iterm.contains("create window with default profile"),
+            "iTerm creates window when needed"
+        )
+        // Must not unconditionally create a window in both branches of a windows=0 check.
+        let createCount = iterm.components(separatedBy: "create window with default profile").count - 1
+        expect(createCount == 1, "iTerm creates at most one window path (no duplicate create)")
 
         let terminal = TerminalLaunchBuilder.launchScript(app: .terminal, interactiveLine: line)
         expect(terminal.contains("tell application \"Terminal\""), "Terminal AppleScript")
         expect(terminal.contains("do script"), "Terminal do script")
+        expect(
+            terminal.contains("set wasRunning to application \"Terminal\" is running"),
+            "Terminal checks running before activate"
+        )
+        expect(
+            terminal.contains("do script \"\(TerminalLaunchBuilder.appleScriptEscaped(line))\" in front window"),
+            "Terminal cold launch uses front window"
+        )
+        expect(
+            terminal.contains("if not wasRunning then"),
+            "Terminal branches on cold vs warm launch"
+        )
 
         let ghostty = TerminalLaunchBuilder.launchScript(app: .ghostty, interactiveLine: line)
         expect(ghostty.contains("open -na Ghostty"), "Ghostty open")
@@ -128,6 +155,152 @@ extension SystomLogicTests {
         expect(TerminalLaunchBuilder.usesAppleScript(.iterm2), "iTerm uses AppleScript")
 
         expect(TerminalLaunchBuilder.isInstalled(.terminal), "Terminal always installed")
+    }
+
+    static func testHarnessLauncherVSCodeBundleID() {
+        let workspaceURL = URL(fileURLWithPath: "/tmp/systom-test.code-workspace")
+        let dir = makeTempDirectory(prefix: "systom-vscode-launch")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // Prefer bundled CLI when resolveVSCodeCLI returns a path.
+        var recorded: [(String, [String])] = []
+        var launcher = HarnessLauncher()
+        launcher.resolveVSCodeCLI = {
+            URL(fileURLWithPath: "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code")
+        }
+        launcher.writeWorkspace = { _, _ in workspaceURL }
+        launcher.runProcess = { exe, args, _, _ in
+            recorded.append((exe.path, args))
+        }
+        do {
+            try launcher.launch(
+                preset: .claudeCodeVSCode,
+                directories: [dir],
+                settings: .default
+            )
+            expect(recorded.count == 1, "CLI path: one process")
+            expect(
+                recorded.first?.0.hasSuffix("/bin/code") == true,
+                "CLI path: invokes code binary"
+            )
+            expect(recorded.first?.1 == [workspaceURL.path], "CLI path: workspace arg")
+            expect(
+                recorded.first?.1.contains(where: { $0 == "-b" }) != true,
+                "CLI path: no open -b"
+            )
+        } catch {
+            failures += 1
+            fputs("FAIL: VS Code CLI launch error \(error)\n", stderr)
+        }
+
+        // No CLI: force Visual Studio Code by bundle ID (never generic URL open).
+        recorded = []
+        launcher = HarnessLauncher()
+        launcher.resolveVSCodeCLI = { nil }
+        launcher.writeWorkspace = { _, _ in workspaceURL }
+        launcher.runProcess = { exe, args, _, _ in
+            recorded.append((exe.path, args))
+        }
+        do {
+            try launcher.launch(
+                preset: .claudeCodeVSCode,
+                directories: [dir],
+                settings: .default
+            )
+            expect(recorded.count == 1, "bundle ID path: one process")
+            expect(recorded.first?.0 == "/usr/bin/open", "bundle ID path: uses open")
+            expect(
+                recorded.first?.1 == [
+                    "-b",
+                    HarnessLauncher.vsCodeBundleIdentifier,
+                    workspaceURL.path,
+                ],
+                "bundle ID path: open -b com.microsoft.VSCode"
+            )
+            expect(
+                HarnessLauncher.vsCodeBundleIdentifier == "com.microsoft.VSCode",
+                "bundle ID constant"
+            )
+        } catch {
+            failures += 1
+            fputs("FAIL: VS Code bundle ID launch error \(error)\n", stderr)
+        }
+
+        // open -b fails → fall back to open -a "Visual Studio Code".
+        recorded = []
+        var attempt = 0
+        launcher = HarnessLauncher()
+        launcher.resolveVSCodeCLI = { nil }
+        launcher.writeWorkspace = { _, _ in workspaceURL }
+        launcher.runProcess = { exe, args, _, _ in
+            recorded.append((exe.path, args))
+            attempt += 1
+            if attempt == 1 {
+                throw HarnessLaunchError.processFailed("bundle open failed")
+            }
+        }
+        do {
+            try launcher.launch(
+                preset: .claudeCodeVSCode,
+                directories: [dir],
+                settings: .default
+            )
+            expect(recorded.count == 2, "fallback path: two open attempts")
+            expect(
+                recorded.last?.1 == ["-a", "Visual Studio Code", workspaceURL.path],
+                "fallback path: open -a Visual Studio Code"
+            )
+        } catch {
+            failures += 1
+            fputs("FAIL: VS Code open -a fallback error \(error)\n", stderr)
+        }
+
+        // Both open attempts fail → vsCodeOpenFailed (never generic NSWorkspace open).
+        recorded = []
+        launcher = HarnessLauncher()
+        launcher.resolveVSCodeCLI = { nil }
+        launcher.writeWorkspace = { _, _ in workspaceURL }
+        launcher.runProcess = { _, _, _, _ in
+            throw HarnessLaunchError.processFailed("not installed")
+        }
+        do {
+            try launcher.launch(
+                preset: .claudeCodeVSCode,
+                directories: [dir],
+                settings: .default
+            )
+            failures += 1
+            fputs("FAIL: expected vsCodeOpenFailed when VS Code missing\n", stderr)
+        } catch HarnessLaunchError.vsCodeOpenFailed {
+            expect(true, "throws vsCodeOpenFailed when VS Code unavailable")
+        } catch {
+            failures += 1
+            fputs("FAIL: unexpected error \(error)\n", stderr)
+        }
+
+        // defaultVSCodeCLI resolves via bundle URL → Contents/Resources/app/bin/code.
+        let bundleRoot = URL(fileURLWithPath: "/fake/Visual Studio Code.app")
+        let expectedCLI = bundleRoot.appendingPathComponent("Contents/Resources/app/bin/code")
+        var queriedBundleID: String?
+        let resolved = HarnessLauncher.defaultVSCodeCLI(
+            applicationURL: { bundleID in
+                queriedBundleID = bundleID
+                return bundleRoot
+            },
+            isExecutable: { $0 == expectedCLI.path }
+        )
+        expect(
+            queriedBundleID == HarnessLauncher.vsCodeBundleIdentifier,
+            "defaultVSCodeCLI queries com.microsoft.VSCode"
+        )
+        expect(resolved == expectedCLI, "defaultVSCodeCLI finds bundled code binary")
+        expect(
+            HarnessLauncher.defaultVSCodeCLI(
+                applicationURL: { _ in nil },
+                isExecutable: { _ in false }
+            ) == nil,
+            "defaultVSCodeCLI returns nil when VS Code is absent"
+        )
     }
 
     static func testVSCodeWorkspaceJSON() {

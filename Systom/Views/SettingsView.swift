@@ -1,10 +1,38 @@
 import SwiftUI
 
+enum SettingsTab: String, Hashable, CaseIterable, Identifiable {
+    case general
+    case openWith
+    case preview
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: return "General"
+        case .openWith: return "Open With"
+        case .preview: return "Preview"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: return "gearshape"
+        case .openWith: return "hammer"
+        case .preview: return "doc.text.magnifyingglass"
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var preferences: AppPreferences
+    @ObservedObject var launchers: LauncherStore
+    var initialTab: SettingsTab = .openWith
+
     @ObservedObject private var formatters = FormatterStore.shared
     @ObservedObject private var locationsStore = LocationsStore.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedTab: SettingsTab = .openWith
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,212 +47,283 @@ struct SettingsView: View {
 
             Divider()
 
-            Form {
-                Section("Appearance") {
-                    Picker("Theme", selection: $preferences.appearanceMode) {
-                        ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Text("System follows macOS Light/Dark. Light and Dark lock Systom to that look.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            TabView(selection: $selectedTab) {
+                SettingsGeneralTab(
+                    preferences: preferences,
+                    locationsStore: locationsStore
+                )
+                .tabItem {
+                    Label(SettingsTab.general.title, systemImage: SettingsTab.general.systemImage)
                 }
+                .tag(SettingsTab.general)
 
-                Section {
-                    SyntaxPaletteEditor(preferences: preferences)
-                } header: {
-                    Text("Syntax colors")
-                } footer: {
-                    Text("Overrides apply to the Light and Dark themes independently. Reset restores the built-in palette for the selected theme.")
-                        .font(.caption)
+                SettingsOpenWithTab(
+                    preferences: preferences,
+                    launchers: launchers
+                )
+                .tabItem {
+                    Label(SettingsTab.openWith.title, systemImage: SettingsTab.openWith.systemImage)
                 }
+                .tag(SettingsTab.openWith)
 
-                Section("Preview") {
-                    Toggle("Show preview panel", isOn: $preferences.showPreviewPanel)
-                    Text("When enabled, selecting a text or Markdown file shows its contents beside the list.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                SettingsPreviewTab(
+                    preferences: preferences,
+                    formatters: formatters
+                )
+                .tabItem {
+                    Label(SettingsTab.preview.title, systemImage: SettingsTab.preview.systemImage)
                 }
-
-                Section {
-                    ForEach(Array(formatters.formatters.enumerated()), id: \.element.id) { index, formatter in
-                        FormatterEditorRow(
-                            formatter: formatterBinding(for: formatter.id),
-                            canMoveUp: index > 0,
-                            canMoveDown: index < formatters.formatters.count - 1,
-                            onMoveUp: { formatters.move(id: formatter.id, direction: -1) },
-                            onMoveDown: { formatters.move(id: formatter.id, direction: 1) },
-                            onDelete: { formatters.remove(id: formatter.id) }
-                        )
-                    }
-
-                    HStack {
-                        Button("Add Formatter") {
-                            formatters.add(ContentFormatter.makeNodeJSONExample())
-                        }
-                        Button("Add Empty Command") {
-                            formatters.add(
-                                ContentFormatter(
-                                    name: "Custom",
-                                    kind: .command,
-                                    command: "cat",
-                                    syntax: nil,
-                                    matchPatterns: []
-                                )
-                            )
-                        }
-                    }
-                } header: {
-                    Text("Formatters")
-                } footer: {
-                    Text(
-                        "Built-ins ship with Systom. Command formatters read file contents on stdin "
-                            + "and must print the formatted result on stdout. Use {path} for the file path. "
-                            + "Match patterns (one regex per line) associate the formatter with file types."
-                    )
-                    .font(.caption)
-                }
-
-                Section {
-                    if preferences.previewFileRules.isEmpty {
-                        Text("No override rules. Formatter match patterns and built-in extensions still apply.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(Array(preferences.previewFileRules.enumerated()), id: \.element.id) { index, rule in
-                            PreviewFileRuleRow(
-                                rule: ruleBinding(for: rule.id),
-                                formatters: formatters.formatters,
-                                canMoveUp: index > 0,
-                                canMoveDown: index < preferences.previewFileRules.count - 1,
-                                onMoveUp: { preferences.movePreviewFileRule(id: rule.id, direction: -1) },
-                                onMoveDown: { preferences.movePreviewFileRule(id: rule.id, direction: 1) },
-                                onDelete: { preferences.removePreviewFileRule(id: rule.id) }
-                            )
-                        }
-                    }
-
-                    Button("Add Rule") {
-                        preferences.addPreviewFileRule(
-                            pattern: #"(?i)\.example$"#,
-                            treatment: .formatter,
-                            formatterID: ContentFormatter.jsonID
-                        )
-                    }
-                } header: {
-                    Text("Preview file rules")
-                } footer: {
-                    Text("Optional overrides. First enabled rule wins, then formatter match patterns, then built-ins.")
-                        .font(.caption)
-                }
-
-                Section("Moving & deleting") {
-                    Toggle("Confirm before move (drag & drop)", isOn: $preferences.confirmBeforeMove)
-                    Text("When off, dropping files onto a folder moves them immediately.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Toggle("Confirm before delete", isOn: $preferences.confirmBeforeDelete)
-                    Text("When off, Delete / ⌘⌫ moves items to Trash immediately. ⌘Z puts them back.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section {
-                    Picker("Default terminal", selection: $preferences.preferredTerminal) {
-                        ForEach(TerminalApp.allCases) { app in
-                            Text(app.title).tag(app)
-                        }
-                    }
-                    Toggle(
-                        "Load CLAUDE.md from added directories",
-                        isOn: $preferences.loadClaudeMDFromAddedDirectories
-                    )
-                    Text(
-                        "When enabled, Claude Code launches set "
-                            + "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 so CLAUDE.md files "
-                            + "in --add-dir folders are loaded."
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                    Text(
-                        "VS Code harness: the first time you open a Systom-generated workspace, "
-                            + "trust the folder under Application Support/Systom/workspaces and "
-                            + "enable task.allowAutomaticTasks so the folderOpen Claude Code task runs."
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                } header: {
-                    Text("AI Harness")
-                }
-
-                Section {
-                    Stepper(
-                        value: $preferences.openWithHistoryRetentionDays,
-                        in: 0...365,
-                        step: 1
-                    ) {
-                        Text(
-                            preferences.openWithHistoryRetentionDays == 0
-                                ? "Retention: never age out"
-                                : "Retention: \(preferences.openWithHistoryRetentionDays) days"
-                        )
-                    }
-                    Stepper(
-                        value: $preferences.openWithHistoryMaxUnpinned,
-                        in: 5...200,
-                        step: 5
-                    ) {
-                        Text("Max unpinned entries: \(preferences.openWithHistoryMaxUnpinned)")
-                    }
-                    Text("Pinned history entries never age out or count toward the unpinned cap.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("Open With History")
-                }
-
-                Section {
-                    if locationsStore.hiddenLocationPaths.isEmpty {
-                        Text("No hidden Locations. Right-click a Locations row in the sidebar and choose Hide from Sidebar.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(locationsStore.hiddenLocationPaths.sorted(), id: \.self) { path in
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(path)
-                                    .lineLimit(2)
-                                    .truncationMode(.middle)
-                                Spacer()
-                                Button("Show") {
-                                    locationsStore.unhide(path)
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                        }
-                        Button("Restore All Hidden Locations") {
-                            locationsStore.unhideAll()
-                        }
-                    }
-                } header: {
-                    Text("Hidden Locations")
-                } footer: {
-                    Text("Hidden entries stay out of the sidebar Locations list until you restore them here or via Show Hidden Locations.")
-                        .font(.caption)
-                }
-            }
-            .formStyle(.grouped)
-            .padding(.bottom, 8)
-            .onChange(of: preferences.openWithHistoryRetentionDays) { _, days in
-                OpenWithHistoryStore.shared.retentionDays = days
-            }
-            .onChange(of: preferences.openWithHistoryMaxUnpinned) { _, maxEntries in
-                OpenWithHistoryStore.shared.maxUnpinnedEntries = maxEntries
+                .tag(SettingsTab.preview)
             }
         }
-        .frame(minWidth: 640, minHeight: 640)
-        .frame(width: 680, height: 780)
+        .frame(minWidth: 600, minHeight: 480)
+        .frame(width: 640, height: 540)
+        .onAppear { selectedTab = initialTab }
+    }
+}
+
+// MARK: - General
+
+private struct SettingsGeneralTab: View {
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var locationsStore: LocationsStore
+
+    var body: some View {
+        Form {
+            Section("Appearance") {
+                Picker("Theme", selection: $preferences.appearanceMode) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text("System follows macOS Light/Dark. Light and Dark lock Systom to that look.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                SyntaxPaletteEditor(preferences: preferences)
+            } header: {
+                Text("Syntax colors")
+            } footer: {
+                Text("Overrides apply to the Light and Dark themes independently. Reset restores the built-in palette for the selected theme.")
+                    .font(.caption)
+            }
+
+            Section("Moving & deleting") {
+                Toggle("Confirm before move (drag & drop)", isOn: $preferences.confirmBeforeMove)
+                Text("When off, dropping files onto a folder moves them immediately.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Toggle("Confirm before delete", isOn: $preferences.confirmBeforeDelete)
+                Text("When off, Delete / ⌘⌫ moves items to Trash immediately. ⌘Z puts them back.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                if locationsStore.hiddenLocationPaths.isEmpty {
+                    Text("No hidden Locations. Right-click a Locations row in the sidebar and choose Hide from Sidebar.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(locationsStore.hiddenLocationPaths.sorted(), id: \.self) { path in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(path)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                            Spacer()
+                            Button("Show") {
+                                locationsStore.unhide(path)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    Button("Restore All Hidden Locations") {
+                        locationsStore.unhideAll()
+                    }
+                }
+            } header: {
+                Text("Hidden Locations")
+            } footer: {
+                Text("Hidden entries stay out of the sidebar Locations list until you restore them here or via Show Hidden Locations.")
+                    .font(.caption)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+// MARK: - Open With
+
+private struct SettingsOpenWithTab: View {
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var launchers: LauncherStore
+
+    var body: some View {
+        Form {
+            Section {
+                LauncherEditorContent(store: launchers)
+            } header: {
+                Text("Custom Launchers")
+            } footer: {
+                Text("Open With / Open Here apps. Use the arrows to reorder. Use {path} for the target file or folder.")
+                    .font(.caption)
+            }
+
+            Section {
+                Picker("Default terminal", selection: $preferences.preferredTerminal) {
+                    ForEach(TerminalApp.allCases) { app in
+                        Text(app.title).tag(app)
+                    }
+                }
+                Toggle(
+                    "Load CLAUDE.md from added directories",
+                    isOn: $preferences.loadClaudeMDFromAddedDirectories
+                )
+                Text(
+                    "When enabled, Claude Code launches set "
+                        + "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 so CLAUDE.md files "
+                        + "in --add-dir folders are loaded."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                Text(
+                    "VS Code harness: the first time you open a Systom-generated workspace, "
+                        + "trust the folder under Application Support/Systom/workspaces and "
+                        + "enable task.allowAutomaticTasks so the folderOpen Claude Code task runs."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            } header: {
+                Text("AI Harness")
+            }
+
+            Section {
+                Stepper(
+                    value: $preferences.openWithHistoryRetentionDays,
+                    in: 0...365,
+                    step: 1
+                ) {
+                    Text(
+                        preferences.openWithHistoryRetentionDays == 0
+                            ? "Retention: never age out"
+                            : "Retention: \(preferences.openWithHistoryRetentionDays) days"
+                    )
+                }
+                Stepper(
+                    value: $preferences.openWithHistoryMaxUnpinned,
+                    in: 5...200,
+                    step: 5
+                ) {
+                    Text("Max unpinned entries: \(preferences.openWithHistoryMaxUnpinned)")
+                }
+                Text("Pinned history entries never age out or count toward the unpinned cap.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Open With History")
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: preferences.openWithHistoryRetentionDays) { _, days in
+            OpenWithHistoryStore.shared.retentionDays = days
+        }
+        .onChange(of: preferences.openWithHistoryMaxUnpinned) { _, maxEntries in
+            OpenWithHistoryStore.shared.maxUnpinnedEntries = maxEntries
+        }
+    }
+}
+
+// MARK: - Preview
+
+private struct SettingsPreviewTab: View {
+    @ObservedObject var preferences: AppPreferences
+    @ObservedObject var formatters: FormatterStore
+
+    var body: some View {
+        Form {
+            Section("Preview") {
+                Toggle("Show preview panel", isOn: $preferences.showPreviewPanel)
+                Text("When enabled, selecting a text or Markdown file shows its contents beside the list.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                ForEach(Array(formatters.formatters.enumerated()), id: \.element.id) { index, formatter in
+                    FormatterEditorRow(
+                        formatter: formatterBinding(for: formatter.id),
+                        canMoveUp: index > 0,
+                        canMoveDown: index < formatters.formatters.count - 1,
+                        onMoveUp: { formatters.move(id: formatter.id, direction: -1) },
+                        onMoveDown: { formatters.move(id: formatter.id, direction: 1) },
+                        onDelete: { formatters.remove(id: formatter.id) }
+                    )
+                }
+
+                HStack {
+                    Button("Add Formatter") {
+                        formatters.add(ContentFormatter.makeNodeJSONExample())
+                    }
+                    Button("Add Empty Command") {
+                        formatters.add(
+                            ContentFormatter(
+                                name: "Custom",
+                                kind: .command,
+                                command: "cat",
+                                syntax: nil,
+                                matchPatterns: []
+                            )
+                        )
+                    }
+                }
+            } header: {
+                Text("Formatters")
+            } footer: {
+                Text(
+                    "Built-ins ship with Systom. Command formatters read file contents on stdin "
+                        + "and must print the formatted result on stdout. Use {path} for the file path. "
+                        + "Match patterns (one regex per line) associate the formatter with file types."
+                )
+                .font(.caption)
+            }
+
+            Section {
+                if preferences.previewFileRules.isEmpty {
+                    Text("No override rules. Formatter match patterns and built-in extensions still apply.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(preferences.previewFileRules.enumerated()), id: \.element.id) { index, rule in
+                        PreviewFileRuleRow(
+                            rule: ruleBinding(for: rule.id),
+                            formatters: formatters.formatters,
+                            canMoveUp: index > 0,
+                            canMoveDown: index < preferences.previewFileRules.count - 1,
+                            onMoveUp: { preferences.movePreviewFileRule(id: rule.id, direction: -1) },
+                            onMoveDown: { preferences.movePreviewFileRule(id: rule.id, direction: 1) },
+                            onDelete: { preferences.removePreviewFileRule(id: rule.id) }
+                        )
+                    }
+                }
+
+                Button("Add Rule") {
+                    preferences.addPreviewFileRule(
+                        pattern: #"(?i)\.example$"#,
+                        treatment: .formatter,
+                        formatterID: ContentFormatter.jsonID
+                    )
+                }
+            } header: {
+                Text("Preview file rules")
+            } footer: {
+                Text("Optional overrides. First enabled rule wins, then formatter match patterns, then built-ins.")
+                    .font(.caption)
+            }
+        }
+        .formStyle(.grouped)
     }
 
     private func formatterBinding(for id: UUID) -> Binding<ContentFormatter> {
@@ -247,6 +346,8 @@ struct SettingsView: View {
         )
     }
 }
+
+// MARK: - Shared editors
 
 private struct SyntaxPaletteEditor: View {
     @ObservedObject var preferences: AppPreferences

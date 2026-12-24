@@ -14,8 +14,8 @@ struct ContentView: View {
 
     @State private var showNewFolder = false
     @State private var showNewFile = false
-    @State private var showLauncherSettings = false
     @State private var showSettings = false
+    @State private var settingsInitialTab: SettingsTab = .openWith
     @State private var fileOpError: String?
     @State private var pathCopiedFlash = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
@@ -183,7 +183,8 @@ struct ContentView: View {
                     }
                     Divider()
                     Button("Edit Launchers…") {
-                        showLauncherSettings = true
+                        settingsInitialTab = .openWith
+                        showSettings = true
                     }
                 } label: {
                     Label("Open Here", systemImage: "hammer")
@@ -200,6 +201,7 @@ struct ContentView: View {
                 )
 
                 Button {
+                    settingsInitialTab = .openWith
                     showSettings = true
                 } label: {
                     Label("Settings", systemImage: "gearshape")
@@ -213,11 +215,12 @@ struct ContentView: View {
         .sheet(isPresented: $showNewFile) {
             NewFileSheet(navigation: navigation, store: store, isPresented: $showNewFile)
         }
-        .sheet(isPresented: $showLauncherSettings) {
-            LauncherSettingsView(store: launchers)
-        }
         .sheet(isPresented: $showSettings) {
-            SettingsView(preferences: preferences)
+            SettingsView(
+                preferences: preferences,
+                launchers: launchers,
+                initialTab: settingsInitialTab
+            )
         }
         .alert(
             "Launcher error",
@@ -303,6 +306,7 @@ struct ContentView: View {
             preferences.showViewFilterBar.toggle()
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomOpenSettings)) { _ in
+            settingsInitialTab = .openWith
             showSettings = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .systomAddToSelection)) { _ in
