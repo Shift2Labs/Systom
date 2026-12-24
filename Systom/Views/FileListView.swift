@@ -8,7 +8,9 @@ struct FileListView: View {
     @ObservedObject var launchers: LauncherStore
     @ObservedObject var preferences: AppPreferences
     @ObservedObject var moveCoordinator: FileMoveCoordinator
+    @ObservedObject var selectionStore: SelectionStore
     @ObservedObject private var undoStack = FileUndoStack.shared
+    @ObservedObject private var openWith = OpenWithCoordinator.shared
 
     var onNewFile: () -> Void
     var onNewFolder: () -> Void
@@ -293,8 +295,20 @@ struct FileListView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             },
-            onRunLauncher: { launcher, target in
-                launchers.run(launcher, at: target)
+            onAddToSelection: { urls in
+                selectionStore.add(urls)
+            },
+            onOpenWith: { target, urls in
+                do {
+                    _ = try openWith.launch(
+                        target: target,
+                        urls: urls,
+                        preferences: preferences,
+                        launcherStore: launchers
+                    )
+                } catch {
+                    onError(error.localizedDescription)
+                }
             }
         )
     }

@@ -57,6 +57,19 @@
 		5B67DBDB5BD644EE8DBB579F /* LauncherSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF2BA2265B0E4A9AB8B0FC28 /* LauncherSettingsView.swift */; };
 		9DAD85CB3DF04CFC831D31A8 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001B744ED53043209A4C4DF1 /* SidebarView.swift */; };
 		20C533DD22FD49A893830588 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F8A38DC192644B93BD91C821 /* Assets.xcassets */; };
+		8DDAC3A3F92B4F9FBA1EA519 /* ShellEscape.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C1CABE13B8487D832AE5FF /* ShellEscape.swift */; };
+		986FB8D7AF3E45F48C0C4766 /* HarnessPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E0EE3D6B04F78986E9AAC /* HarnessPreset.swift */; };
+		FA8E2FA4DEB5456D9136B29C /* LaunchTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 727A0BF6EBA747DA91F2238D /* LaunchTarget.swift */; };
+		2D52E40F1D73479BB1B8B885 /* OpenWithHistoryEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23BDEDD6A9734998B8551536 /* OpenWithHistoryEntry.swift */; };
+		A0515A04DF714291942B4578 /* SelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91ADC27437C34D3CB1878A34 /* SelectionStore.swift */; };
+		706718F0A4024E04B1EF87C0 /* ClaudeCodeCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5832FC10747B4841BCF83B8A /* ClaudeCodeCommand.swift */; };
+		1AFE519C809345BDA788F5F2 /* TerminalLaunchBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDF313C1FDF446F863A3C69 /* TerminalLaunchBuilder.swift */; };
+		25AC4F41D6B84E9C9FA15AED /* VSCodeWorkspaceBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914A614B9270420D99465931 /* VSCodeWorkspaceBuilder.swift */; };
+		127E134117924E79934619F2 /* OpenWithHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E562A75F52840009D1E9F4A /* OpenWithHistoryStore.swift */; };
+		D2C0AC35E265477992C74846 /* HarnessLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CB1CD68AB44E868F9F70B9 /* HarnessLauncher.swift */; };
+		602EA3316D054915BCF510FB /* OpenWithCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD66EAA46FDB45DBB0DFBE2E /* OpenWithCoordinator.swift */; };
+		E07F3A2EC601414DB308BCDE /* SelectionPillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3E926D937645FF82C1CBC9 /* SelectionPillView.swift */; };
+		EBE1A502D2674F0F972A19B1 /* OpenWithHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C134B65558DE49F8A2A8D349 /* OpenWithHistoryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -113,6 +126,19 @@
 		F8A38DC192644B93BD91C821 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A6F951462BAA43069A119746 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		078CFDD5B3594EA3A14BD4C7 /* Systom.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Systom.entitlements; sourceTree = "<group>"; };
+		C0C1CABE13B8487D832AE5FF /* ShellEscape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellEscape.swift; sourceTree = "<group>"; };
+		5C0E0EE3D6B04F78986E9AAC /* HarnessPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarnessPreset.swift; sourceTree = "<group>"; };
+		727A0BF6EBA747DA91F2238D /* LaunchTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTarget.swift; sourceTree = "<group>"; };
+		23BDEDD6A9734998B8551536 /* OpenWithHistoryEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWithHistoryEntry.swift; sourceTree = "<group>"; };
+		91ADC27437C34D3CB1878A34 /* SelectionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionStore.swift; sourceTree = "<group>"; };
+		5832FC10747B4841BCF83B8A /* ClaudeCodeCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCodeCommand.swift; sourceTree = "<group>"; };
+		7BDF313C1FDF446F863A3C69 /* TerminalLaunchBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalLaunchBuilder.swift; sourceTree = "<group>"; };
+		914A614B9270420D99465931 /* VSCodeWorkspaceBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VSCodeWorkspaceBuilder.swift; sourceTree = "<group>"; };
+		2E562A75F52840009D1E9F4A /* OpenWithHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWithHistoryStore.swift; sourceTree = "<group>"; };
+		79CB1CD68AB44E868F9F70B9 /* HarnessLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarnessLauncher.swift; sourceTree = "<group>"; };
+		AD66EAA46FDB45DBB0DFBE2E /* OpenWithCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWithCoordinator.swift; sourceTree = "<group>"; };
+		CE3E926D937645FF82C1CBC9 /* SelectionPillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionPillView.swift; sourceTree = "<group>"; };
+		C134B65558DE49F8A2A8D349 /* OpenWithHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWithHistoryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -163,7 +189,11 @@
 				EC6BCA91231A4A68B37DCF84 /* FileNode.swift */,
 				05777C0628AB498C876F58FF /* Launcher.swift */,
 				18E8168FC19747C7A469DCAD /* ContentFormatter.swift */,
-			);
+							C0C1CABE13B8487D832AE5FF /* ShellEscape.swift */,
+				5C0E0EE3D6B04F78986E9AAC /* HarnessPreset.swift */,
+				727A0BF6EBA747DA91F2238D /* LaunchTarget.swift */,
+				23BDEDD6A9734998B8551536 /* OpenWithHistoryEntry.swift */,
+);
 			path = Models;
 			sourceTree = "<group>";
 		};
@@ -196,7 +226,14 @@
 				C7DF71DEB64A493A8DD68451 /* EditCommandBridge.swift */,
 				A7C8D9E0F1A24B3C5D6E7F80 /* UpdateChecker.swift */,
 				486F3A5CE2B248B0B8E9F4A5 /* ClipboardStore.swift */,
-			);
+							91ADC27437C34D3CB1878A34 /* SelectionStore.swift */,
+				5832FC10747B4841BCF83B8A /* ClaudeCodeCommand.swift */,
+				7BDF313C1FDF446F863A3C69 /* TerminalLaunchBuilder.swift */,
+				914A614B9270420D99465931 /* VSCodeWorkspaceBuilder.swift */,
+				2E562A75F52840009D1E9F4A /* OpenWithHistoryStore.swift */,
+				79CB1CD68AB44E868F9F70B9 /* HarnessLauncher.swift */,
+				AD66EAA46FDB45DBB0DFBE2E /* OpenWithCoordinator.swift */,
+);
 			path = Services;
 			sourceTree = "<group>";
 		};
@@ -221,7 +258,9 @@
 				A1F7E2C94B8D4E6A9C0B1D2E /* FileTableView.swift */,
 				C9E0F1A2B34C5D6E7F8091A2 /* FileIconView.swift */,
 				F2A3B4C5D6E7F8091A2B3C4 /* FileContextActions.swift */,
-			);
+							CE3E926D937645FF82C1CBC9 /* SelectionPillView.swift */,
+				C134B65558DE49F8A2A8D349 /* OpenWithHistoryView.swift */,
+);
 			path = Views;
 			sourceTree = "<group>";
 		};
@@ -343,7 +382,20 @@
 				B8D9E0F1A23B4C5D6E7F8091 /* UpdateChecker.swift in Sources */,
 				00DC6EB8470D4226ABC47CDE /* NewFileSheet.swift in Sources */,
 				954C97574C234BDAA43E5A23 /* ClipboardStore.swift in Sources */,
-			);
+							8DDAC3A3F92B4F9FBA1EA519 /* ShellEscape.swift in Sources */,
+				986FB8D7AF3E45F48C0C4766 /* HarnessPreset.swift in Sources */,
+				FA8E2FA4DEB5456D9136B29C /* LaunchTarget.swift in Sources */,
+				2D52E40F1D73479BB1B8B885 /* OpenWithHistoryEntry.swift in Sources */,
+				A0515A04DF714291942B4578 /* SelectionStore.swift in Sources */,
+				706718F0A4024E04B1EF87C0 /* ClaudeCodeCommand.swift in Sources */,
+				1AFE519C809345BDA788F5F2 /* TerminalLaunchBuilder.swift in Sources */,
+				25AC4F41D6B84E9C9FA15AED /* VSCodeWorkspaceBuilder.swift in Sources */,
+				127E134117924E79934619F2 /* OpenWithHistoryStore.swift in Sources */,
+				D2C0AC35E265477992C74846 /* HarnessLauncher.swift in Sources */,
+				602EA3316D054915BCF510FB /* OpenWithCoordinator.swift in Sources */,
+				E07F3A2EC601414DB308BCDE /* SelectionPillView.swift in Sources */,
+				EBE1A502D2674F0F972A19B1 /* OpenWithHistoryView.swift in Sources */,
+);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */

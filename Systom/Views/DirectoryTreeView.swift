@@ -9,6 +9,7 @@ struct DirectoryTreeView: View {
     @ObservedObject var moveCoordinator: FileMoveCoordinator
     @ObservedObject var clipboard: ClipboardStore
     @ObservedObject var launchers: LauncherStore
+    @ObservedObject var selectionStore: SelectionStore
     let rootURL: URL
     var onNewFile: () -> Void
     var onNewFolder: () -> Void
@@ -18,6 +19,7 @@ struct DirectoryTreeView: View {
     @State private var pendingDelete: [URL]?
     @State private var infoURLs: [URL]?
     @ObservedObject private var undoStack = FileUndoStack.shared
+    @ObservedObject private var openWith = OpenWithCoordinator.shared
 
     var body: some View {
         List {
@@ -123,8 +125,20 @@ struct DirectoryTreeView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             },
-            onRunLauncher: { launcher, target in
-                launchers.run(launcher, at: target)
+            onAddToSelection: { urls in
+                selectionStore.add(urls)
+            },
+            onOpenWith: { target, urls in
+                do {
+                    _ = try openWith.launch(
+                        target: target,
+                        urls: urls,
+                        preferences: preferences,
+                        launcherStore: launchers
+                    )
+                } catch {
+                    onError(error.localizedDescription)
+                }
             }
         )
     }

@@ -24,7 +24,10 @@ struct FileContextActions {
     var onRename: (URL, String) -> Void
     var onOpen: (URL) -> Void
     var onCopyPath: ([URL]) -> Void
-    var onRunLauncher: (Launcher, URL) -> Void
+    /// Stage paths into the floating selection pill.
+    var onAddToSelection: ([URL]) -> Void
+    /// Unified Open With (custom launcher or AI harness) with one or more paths.
+    var onOpenWith: (LaunchTarget, [URL]) -> Void
 }
 
 /// Clicked item(s) for a shared file context menu.
@@ -95,13 +98,23 @@ enum FileItemContextMenu {
         Button("Copy Path") { actions.onCopyPath(targets) }
             .disabled(targets.isEmpty)
 
-        let itemLaunchers = actions.launchers.matching(isDirectory: selection.isDirectory)
-        if !itemLaunchers.isEmpty {
+        Button("Add to Selection") {
+            actions.onAddToSelection(targets)
+        }
+        .disabled(targets.isEmpty)
+
+        let openWithItems = OpenWithMenuItem.menuItems(
+            launchers: actions.launchers,
+            isDirectory: selection.isDirectory,
+            includeHarnesses: selection.isDirectory
+        )
+        if !openWithItems.isEmpty {
             Divider()
             Menu("Open With") {
-                ForEach(itemLaunchers) { launcher in
-                    Button(launcher.title) {
-                        actions.onRunLauncher(launcher, selection.openURL)
+                ForEach(openWithItems) { item in
+                    Button(item.title) {
+                        let urls = openWithURLs(for: selection, item: item)
+                        actions.onOpenWith(item.target, urls)
                     }
                 }
             }
@@ -115,16 +128,41 @@ enum FileItemContextMenu {
         Divider()
         Button("Paste") { actions.onPaste(actions.currentDirectory) }
             .disabled(!actions.canPaste)
-        let folderLaunchers = actions.launchers.matching(isDirectory: true)
-        if !folderLaunchers.isEmpty {
+        Button("Add to Selection") {
+            actions.onAddToSelection([actions.currentDirectory])
+        }
+        let openWithItems = OpenWithMenuItem.menuItems(
+            launchers: actions.launchers,
+            isDirectory: true,
+            includeHarnesses: true
+        )
+        if !openWithItems.isEmpty {
             Divider()
             Menu("Open With") {
-                ForEach(folderLaunchers) { launcher in
-                    Button(launcher.title) {
-                        actions.onRunLauncher(launcher, actions.currentDirectory)
+                ForEach(openWithItems) { item in
+                    Button(item.title) {
+                        actions.onOpenWith(item.target, [actions.currentDirectory])
                     }
                 }
             }
+        }
+    }
+
+    /// Sibling multi-select: harnesses get all directories; custom launchers get primary/open URL.
+    private static func openWithURLs(
+        for selection: FileContextMenuSelection,
+        item: OpenWithMenuItem
+    ) -> [URL] {
+        switch item {
+        case .harness:
+            let dirs = selection.targets.filter { url in
+                var isDir: ObjCBool = false
+                return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+                    && isDir.boolValue
+            }
+            return dirs.isEmpty ? [selection.openURL] : dirs
+        case .launcher:
+            return [selection.openURL]
         }
     }
 }

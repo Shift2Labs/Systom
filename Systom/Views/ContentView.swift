@@ -8,6 +8,9 @@ struct ContentView: View {
     @StateObject private var clipboard = ClipboardStore()
     @StateObject private var preferences = AppPreferences.shared
     @StateObject private var moveCoordinator = FileMoveCoordinator()
+    @StateObject private var selectionStore = SelectionStore()
+    @ObservedObject private var openWithHistory = OpenWithHistoryStore.shared
+    @ObservedObject private var openWith = OpenWithCoordinator.shared
 
     @State private var showNewFolder = false
     @State private var showNewFile = false
@@ -45,6 +48,7 @@ struct ContentView: View {
                 moveCoordinator: moveCoordinator,
                 clipboard: clipboard,
                 launchers: launchers,
+                selectionStore: selectionStore,
                 rootURL: treeRoot,
                 onNewFile: { showNewFile = true },
                 onNewFolder: { showNewFolder = true },
@@ -72,6 +76,7 @@ struct ContentView: View {
                     launchers: launchers,
                     preferences: preferences,
                     moveCoordinator: moveCoordinator,
+                    selectionStore: selectionStore,
                     onNewFile: { showNewFile = true },
                     onNewFolder: { showNewFolder = true },
                     onError: { fileOpError = $0 },
@@ -82,6 +87,15 @@ struct ContentView: View {
                 statusBar
             }
             .background(Color(nsColor: .windowBackgroundColor))
+            .overlay(alignment: .bottomTrailing) {
+                SelectionPillView(
+                    selection: selectionStore,
+                    launchers: launchers,
+                    preferences: preferences,
+                    openWith: openWith,
+                    onError: { fileOpError = $0 }
+                )
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -156,9 +170,15 @@ struct ContentView: View {
                 .help("Show or hide the List/Icons and filter bar")
 
                 Menu {
-                    ForEach(launchers.launchers.matching(isDirectory: true)) { launcher in
-                        Button(launcher.title) {
-                            launchers.run(launcher, at: navigation.targetDirectoryForActions)
+                    ForEach(
+                        OpenWithMenuItem.menuItems(
+                            launchers: launchers.launchers,
+                            isDirectory: true,
+                            includeHarnesses: true
+                        )
+                    ) { item in
+                        Button(item.title) {
+                            runOpenWith(item.target, urls: [navigation.targetDirectoryForActions])
                         }
                     }
                     Divider()
@@ -169,6 +189,15 @@ struct ContentView: View {
                     Label("Open Here", systemImage: "hammer")
                 }
                 .help("Open Here (directory)")
+
+                OpenWithHistoryToolbarButton(
+                    history: openWithHistory,
+                    launchers: launchers,
+                    preferences: preferences,
+                    selection: selectionStore,
+                    openWith: openWith,
+                    onError: { fileOpError = $0 }
+                )
 
                 Button {
                     showSettings = true
@@ -193,13 +222,21 @@ struct ContentView: View {
         .alert(
             "Launcher error",
             isPresented: Binding(
-                get: { launchers.lastError != nil },
-                set: { if !$0 { launchers.lastError = nil } }
+                get: { launchers.lastError != nil || openWith.lastError != nil },
+                set: {
+                    if !$0 {
+                        launchers.lastError = nil
+                        openWith.lastError = nil
+                    }
+                }
             )
         ) {
-            Button("OK", role: .cancel) { launchers.lastError = nil }
+            Button("OK", role: .cancel) {
+                launchers.lastError = nil
+                openWith.lastError = nil
+            }
         } message: {
-            Text(launchers.lastError ?? "")
+            Text(launchers.lastError ?? openWith.lastError ?? "")
         }
         .alert(
             "File operation failed",
@@ -241,6 +278,8 @@ struct ContentView: View {
         .onAppear {
             store.setPrimaryWatchedURL(navigation.currentURL)
             store.loadChildren(of: treeRoot)
+            openWithHistory.retentionDays = preferences.openWithHistoryRetentionDays
+            openWithHistory.maxUnpinnedEntries = preferences.openWithHistoryMaxUnpinned
         }
         .onChange(of: navigation.currentURL) { _, newValue in
             store.setPrimaryWatchedURL(newValue)
@@ -266,6 +305,32 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .systomOpenSettings)) { _ in
             showSettings = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .systomAddToSelection)) { _ in
+            addCurrentSelectionToStaging()
+        }
+    }
+
+    private func runOpenWith(_ target: LaunchTarget, urls: [URL]) {
+        do {
+            _ = try openWith.launch(
+                target: target,
+                urls: urls,
+                preferences: preferences,
+                launcherStore: launchers
+            )
+        } catch {
+            fileOpError = error.localizedDescription
+        }
+    }
+
+    private func addCurrentSelectionToStaging() {
+        let urls: [URL]
+        if navigation.selectedURLs.isEmpty {
+            urls = [navigation.currentURL]
+        } else {
+            urls = Array(navigation.selectedURLs).sorted { $0.path < $1.path }
+        }
+        selectionStore.add(urls)
     }
 
     private func performMove(_ sources: [URL], to destination: URL) {

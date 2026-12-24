@@ -547,23 +547,30 @@ struct FileTableView: NSViewRepresentable {
                 menu.addItem(menuItem("Copy Path", action: #selector(ctxCopyPath(_:))))
             }
 
+            // Empty background stages the current folder; item click stages the selection.
+            menu.addItem(menuItem("Add to Selection", action: #selector(ctxAddToSelection(_:))))
+
             // Empty background = current folder; item click uses the clicked row's kind.
             let openWithIsDirectory =
                 (clickedRow >= 0 && clickedRow < nodes.count)
                 ? nodes[clickedRow].isDirectory
                 : true
-            let matchingLaunchers = actions.launchers.matching(isDirectory: openWithIsDirectory)
-            if !matchingLaunchers.isEmpty {
+            let openWithItems = OpenWithMenuItem.menuItems(
+                launchers: actions.launchers,
+                isDirectory: openWithIsDirectory,
+                includeHarnesses: openWithIsDirectory
+            )
+            if !openWithItems.isEmpty {
                 menu.addItem(.separator())
                 let launchMenu = NSMenu(title: "Open With")
-                for launcher in matchingLaunchers {
+                for option in openWithItems {
                     let item = NSMenuItem(
-                        title: launcher.title,
-                        action: #selector(ctxLauncher(_:)),
+                        title: option.title,
+                        action: #selector(ctxOpenWith(_:)),
                         keyEquivalent: ""
                     )
                     item.target = self
-                    item.representedObject = launcher
+                    item.representedObject = option.id
                     launchMenu.addItem(item)
                 }
                 let openWith = NSMenuItem(title: "Open With", action: nil, keyEquivalent: "")
@@ -574,10 +581,12 @@ struct FileTableView: NSViewRepresentable {
 
             // Stash targets for action handlers
             contextTargets = targets
+            contextOpenWithIsDirectory = openWithIsDirectory
             return menu
         }
 
         private var contextTargets: [URL] = []
+        private var contextOpenWithIsDirectory: Bool = true
 
         private func menuItem(
             _ title: String,
@@ -820,11 +829,39 @@ struct FileTableView: NSViewRepresentable {
             parent.contextActions.onCopyPath(contextTargets)
         }
 
-        @objc func ctxLauncher(_ sender: Any?) {
+        @objc func ctxAddToSelection(_ sender: Any?) {
+            let urls = contextTargets.isEmpty
+                ? [parent.contextActions.currentDirectory]
+                : contextTargets
+            parent.contextActions.onAddToSelection(urls)
+        }
+
+        @objc func ctxOpenWith(_ sender: Any?) {
             guard let item = sender as? NSMenuItem,
-                  let launcher = item.representedObject as? Launcher else { return }
-            let target = contextTargets.first ?? parent.contextActions.currentDirectory
-            parent.contextActions.onRunLauncher(launcher, target)
+                  let optionID = item.representedObject as? String else { return }
+            let options = OpenWithMenuItem.menuItems(
+                launchers: parent.contextActions.launchers,
+                isDirectory: contextOpenWithIsDirectory,
+                includeHarnesses: contextOpenWithIsDirectory
+            )
+            guard let option = options.first(where: { $0.id == optionID }) else { return }
+            let urls: [URL]
+            switch option {
+            case .harness:
+                let dirs = contextTargets.filter { url in
+                    var isDir: ObjCBool = false
+                    return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+                        && isDir.boolValue
+                }
+                if dirs.isEmpty {
+                    urls = [contextTargets.first ?? parent.contextActions.currentDirectory]
+                } else {
+                    urls = dirs
+                }
+            case .launcher:
+                urls = [contextTargets.first ?? parent.contextActions.currentDirectory]
+            }
+            parent.contextActions.onOpenWith(option.target, urls)
         }
 
         private func makeCell(identifier: NSUserInterfaceItemIdentifier) -> NSTableCellView {
