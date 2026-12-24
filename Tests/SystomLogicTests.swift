@@ -54,6 +54,7 @@ enum SystomLogicTests {
         testSelectionStagingLogic()
         testClaudeCodeCommandBuilding()
         testTerminalLaunchBuilder()
+        testHarnessLauncherVSCodeBundleID()
         testVSCodeWorkspaceJSON()
         testOpenWithHistoryLogic()
         testOpenWithHistoryStore()

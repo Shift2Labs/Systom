@@ -47,6 +47,7 @@ swiftc \
   Systom/Services/ClaudeCodeCommand.swift \
   Systom/Services/TerminalLaunchBuilder.swift \
   Systom/Services/VSCodeWorkspaceBuilder.swift \
+  Systom/Services/HarnessLauncher.swift \
   Systom/Services/SelectionStore.swift \
   Systom/Services/OpenWithHistoryStore.swift
 
