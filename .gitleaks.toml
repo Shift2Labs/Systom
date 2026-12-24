@@ -1,0 +1,16 @@
+# Gitleaks overrides. Extends the default rule set.
+
+title = "Systom gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+# UserDefaults persistence key name, not a credential / secret.
+description = "systom.favorites.v1 is a UserDefaults key, not a secret"
+paths = [
+  '''Systom/Services/FavoritesStore\.swift''',
+]
+regexes = [
+  '''systom\.favorites\.v1''',
+]
