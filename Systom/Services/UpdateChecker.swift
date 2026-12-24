@@ -21,7 +21,7 @@ final class UpdateChecker: ObservableObject {
     @Published var showUpdateAlert = false
     @Published var showUpToDateAlert = false
 
-    private let repoAPI = URL(string: "https://api.github.com/repos/kbrowns/Systom/releases/latest")!
+    private let repoAPI = URL(string: "https://api.github.com/repos/Shift2Labs/Systom/releases/latest")!
     private let checkInterval: TimeInterval = 3 * 60 * 60
     private var timer: Timer?
     private var manualCheck = false
@@ -147,7 +147,7 @@ final class UpdateChecker: ObservableObject {
         }
         let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         let html = (json["html_url"] as? String).flatMap(URL.init(string:))
-            ?? URL(string: "https://github.com/kbrowns/Systom/releases/latest")!
+            ?? URL(string: "https://github.com/Shift2Labs/Systom/releases/latest")!
         let notes = json["body"] as? String
         var dmgURL: URL?
         if let assets = json["assets"] as? [[String: Any]] {

@@ -9,7 +9,7 @@ A simple, developer-oriented Finder alternative for macOS. Fast directory browsi
 
 You do **not** need Xcode to use Systom.
 
-1. Download the latest **DMG** from [Releases](https://github.com/kbrowns/Systom/releases)
+1. Download the latest **DMG** from [Releases](https://github.com/Shift2Labs/Systom/releases)
 2. Open the DMG and drag **Systom** into **Applications**
 3. Launch from Applications (or Spotlight)
 
@@ -95,7 +95,7 @@ App Sandbox is **disabled** so Systom can browse the filesystem like a real Find
 
 ### Updates
 
-Systom checks [GitHub Releases](https://github.com/kbrowns/Systom/releases) for a newer version on launch and periodically while running. Choose **Systom → Check for Updates…** anytime. Today the updater opens the release DMG for a manual drag-to-Applications install (silent in-place replace wants Developer ID + notarization — [#5](https://github.com/kbrowns/Systom/issues/5)).
+Systom checks [GitHub Releases](https://github.com/Shift2Labs/Systom/releases) for a newer version on launch and periodically while running. Choose **Systom → Check for Updates…** anytime. Today the updater opens the release DMG for a manual drag-to-Applications install (silent in-place replace wants Developer ID + notarization — [#5](https://github.com/Shift2Labs/Systom/issues/5)).
 
 ## Package a DMG
 
