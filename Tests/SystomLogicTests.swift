@@ -59,6 +59,13 @@ enum SystomLogicTests {
         testOpenWithHistoryStore()
         testOpenWithHistoryMissingPaths()
         testLaunchTargetMenuItems()
+        testLocationsProviderTitles()
+        testLocationsAccountSuffix()
+        testLocationsDisambiguatedTitles()
+        testLocationsHiddenPathFiltering()
+        testLocationsResolvedPathDedup()
+        testLocationsLegacyHintNonEmptyDirectory()
+        testLocationsCloudStorageNameMatchesProvider()
         if failures == 0 {
             print("All tests passed.")
         } else {

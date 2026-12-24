@@ -37,10 +37,27 @@ struct SidebarView: View {
                     .foregroundStyle(.tertiary)
             }
 
-            if !locationsStore.locations.isEmpty {
-                Section("Locations") {
+            if !locationsStore.locations.isEmpty || !locationsStore.hiddenLocationPaths.isEmpty {
+                Section {
                     ForEach(locationsStore.locations) { item in
                         locationRow(item)
+                    }
+                } header: {
+                    HStack {
+                        Text("Locations")
+                        Spacer()
+                        if !locationsStore.hiddenLocationPaths.isEmpty {
+                            Menu {
+                                Button("Restore Hidden Locations") {
+                                    locationsStore.unhideAll()
+                                }
+                            } label: {
+                                Image(systemName: "eye.slash")
+                                    .font(.caption)
+                            }
+                            .menuStyle(.borderlessButton)
+                            .help("Show hidden Locations")
+                        }
                     }
                 }
             }
@@ -52,6 +69,11 @@ struct SidebarView: View {
             }
             Button("Refresh Locations") {
                 locationsStore.refresh()
+            }
+            if !locationsStore.hiddenLocationPaths.isEmpty {
+                Button("Restore Hidden Locations") {
+                    locationsStore.unhideAll()
+                }
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $pinningFavorites) { providers in
@@ -143,7 +165,22 @@ struct SidebarView: View {
                 .help("Eject")
             }
         }
+        .help(item.url.path)
         .listRowBackground(rowBackground(for: item.url, pinning: false))
+        .contextMenu {
+            Button("Open") {
+                navigation.navigate(to: item.url)
+            }
+            if item.isEjectable {
+                Button("Eject") {
+                    locationsStore.eject(item.url)
+                }
+            }
+            Divider()
+            Button("Hide from Sidebar") {
+                locationsStore.hide(item.url)
+            }
+        }
         .onDrop(
             of: [.fileURL],
             isTargeted: Binding(

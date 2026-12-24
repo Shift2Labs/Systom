@@ -20,7 +20,7 @@ SWIFTC_OUT="${ROOT}/build/swiftc-app"
 STAGING="${ROOT}/build/dmg-staging"
 DIST="${ROOT}/dist"
 APP_NAME="Systom.app"
-VERSION="${MARKETING_VERSION:-1.5.1}"
+VERSION="${MARKETING_VERSION:-1.5.2}"
 BUNDLE_ID="com.systom.app"
 ENTITLEMENTS="${ROOT}/Systom/Systom.entitlements"
 APP_PATH=""
@@ -110,7 +110,7 @@ build_with_swiftc() {
 	<key>CFBundleShortVersionString</key>
 	<string>${VERSION}</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
