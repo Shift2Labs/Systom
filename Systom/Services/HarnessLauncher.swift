@@ -44,7 +44,7 @@ enum HarnessLaunchError: LocalizedError {
 
 /// Default harness launcher (Claude Code Terminal + VS Code workspace).
 struct HarnessLauncher: HarnessLaunching {
-    var runProcess: (URL, [String], URL?, [String: String]?) throws -> Void = { exe, args, cwd, env in
+    var runProcess: @Sendable (URL, [String], URL?, [String: String]?) throws -> Void = { exe, args, cwd, env in
         let process = Process()
         process.executableURL = exe
         process.arguments = args
@@ -66,8 +66,9 @@ struct HarnessLauncher: HarnessLaunching {
         }
     }
 
-    var openURLs: ([URL]) -> Bool = { urls in
-        NSWorkspace.shared.open(urls)
+    var openURLs: @Sendable ([URL]) -> Bool = { urls in
+        guard !urls.isEmpty else { return false }
+        return urls.allSatisfy { NSWorkspace.shared.open($0) }
     }
 
     func launch(
