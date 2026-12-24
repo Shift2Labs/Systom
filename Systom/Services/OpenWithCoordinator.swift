@@ -11,8 +11,8 @@ final class OpenWithCoordinator: ObservableObject {
 
     @Published var lastError: String?
 
-    init(history: OpenWithHistoryStore = .shared) {
-        self.history = history
+    init(history: OpenWithHistoryStore? = nil) {
+        self.history = history ?? .shared
     }
 
     func harnessSettings(from preferences: AppPreferences) -> HarnessLaunchSettings {

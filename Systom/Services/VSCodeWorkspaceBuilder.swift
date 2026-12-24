@@ -2,37 +2,72 @@ import Foundation
 
 /// Builds VS Code multi-root `.code-workspace` files for Claude Code (VS Code) launches.
 enum VSCodeWorkspaceBuilder {
-    struct WorkspaceDocument: Equatable {
-        var folders: [[String: String]]
-        var settings: [String: String]
-        var tasksVersion: String
-        var tasks: [[String: Any]]
+    struct WorkspaceFolder: Codable, Equatable, Sendable {
+        var path: String
+    }
+
+    struct WorkspaceSettings: Codable, Equatable, Sendable {
+        var hideTerminalOnStartup: String
+
+        enum CodingKeys: String, CodingKey {
+            case hideTerminalOnStartup = "terminal.integrated.hideOnStartup"
+        }
+    }
+
+    struct TaskOptions: Codable, Equatable, Sendable {
+        var cwd: String
+    }
+
+    struct TaskRunOptions: Codable, Equatable, Sendable {
+        var runOn: String
+    }
+
+    struct TaskPresentation: Codable, Equatable, Sendable {
+        var reveal: String
+        var focus: Bool
+        var panel: String
+    }
+
+    struct WorkspaceTask: Codable, Equatable, Sendable {
+        var label: String
+        var type: String
+        var command: String
+        var options: TaskOptions
+        var runOptions: TaskRunOptions
+        var presentation: TaskPresentation
+        var isBackground: Bool
+        var problemMatcher: [String]
+    }
+
+    struct WorkspaceTasksFile: Codable, Equatable, Sendable {
+        var version: String
+        var tasks: [WorkspaceTask]
+    }
+
+    struct WorkspaceDocument: Codable, Equatable, Sendable {
+        var folders: [WorkspaceFolder]
+        var settings: WorkspaceSettings
+        var tasks: WorkspaceTasksFile
 
         static func make(
             directories: [String],
             claudeShellCommand: String,
             primaryDirectory: String
         ) -> WorkspaceDocument {
-            let folders = directories.map { ["path": $0] }
-            let task: [String: Any] = [
-                "label": "Claude Code",
-                "type": "shell",
-                "command": claudeShellCommand,
-                "options": ["cwd": primaryDirectory],
-                "runOptions": ["runOn": "folderOpen"],
-                "presentation": [
-                    "reveal": "always",
-                    "focus": true,
-                    "panel": "dedicated",
-                ],
-                "isBackground": true,
-                "problemMatcher": [] as [String],
-            ]
+            let task = WorkspaceTask(
+                label: "Claude Code",
+                type: "shell",
+                command: claudeShellCommand,
+                options: TaskOptions(cwd: primaryDirectory),
+                runOptions: TaskRunOptions(runOn: "folderOpen"),
+                presentation: TaskPresentation(reveal: "always", focus: true, panel: "dedicated"),
+                isBackground: true,
+                problemMatcher: []
+            )
             return WorkspaceDocument(
-                folders: folders,
-                settings: ["terminal.integrated.hideOnStartup": "always"],
-                tasksVersion: "2.0.0",
-                tasks: [task]
+                folders: directories.map { WorkspaceFolder(path: $0) },
+                settings: WorkspaceSettings(hideTerminalOnStartup: "always"),
+                tasks: WorkspaceTasksFile(version: "2.0.0", tasks: [task])
             )
         }
     }
@@ -45,7 +80,6 @@ enum VSCodeWorkspaceBuilder {
         guard let primary = directories.first else {
             throw WorkspaceError.noDirectories
         }
-        // Task command runs with cwd = primary; omit env prefix here and set via options.env when needed.
         let claudeCommand = ClaudeCodeCommand.shellCommand(
             directories: directories,
             loadClaudeMDFromAddedDirectories: false
@@ -108,24 +142,19 @@ enum VSCodeWorkspaceBuilder {
         }
     }
 
-    // MARK: - JSON encoding without Foundation JSONEncoder key-ordering issues for nested Any
-
     private static func encodeJSON(_ document: WorkspaceDocument) throws -> String {
-        let root: [String: Any] = [
-            "folders": document.folders,
-            "settings": document.settings,
-            "tasks": [
-                "version": document.tasksVersion,
-                "tasks": document.tasks,
-            ],
-        ]
-        guard JSONSerialization.isValidJSONObject(root) else {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            let data = try encoder.encode(document)
+            guard let string = String(data: data, encoding: .utf8) else {
+                throw WorkspaceError.encodingFailed
+            }
+            return string
+        } catch let error as WorkspaceError {
+            throw error
+        } catch {
             throw WorkspaceError.encodingFailed
         }
-        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
-        guard let string = String(data: data, encoding: .utf8) else {
-            throw WorkspaceError.encodingFailed
-        }
-        return string
     }
 }
