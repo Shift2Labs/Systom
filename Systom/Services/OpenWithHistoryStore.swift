@@ -76,9 +76,13 @@ final class OpenWithHistoryStore: ObservableObject {
     /// Record a launch. Matching target + same path set updates `lastUsedAt` (and keeps pin/name).
     @discardableResult
     func record(target: LaunchTarget, paths: [URL], at date: Date = Date()) -> OpenWithHistoryEntry {
-        let normalized = paths.map { $0.standardizedFileURL.path }
+        let normalized = OpenWithHistoryLogic.canonicalPaths(paths)
         if let index = entries.firstIndex(where: { entry in
-            entry.target == target && entry.paths == normalized
+            OpenWithHistoryLogic.shouldUpdateExisting(
+                existing: entry,
+                target: target,
+                paths: normalized
+            )
         }) {
             entries[index].lastUsedAt = date
             let updated = entries[index]
@@ -167,6 +171,20 @@ enum OpenWithHistoryLogic {
         target: LaunchTarget,
         paths: [String]
     ) -> Bool {
-        existing.target == target && existing.paths == paths
+        existing.target == target
+            && canonicalPaths(existing.paths) == canonicalPaths(paths)
+    }
+
+    /// Resolve `/var` vs `/private/var` and `/tmp` vs `/private/tmp` for stable history keys.
+    static func canonicalPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
+    static func canonicalPaths(_ paths: [URL]) -> [String] {
+        paths.map { canonicalPath($0.path) }
+    }
+
+    static func canonicalPaths(_ paths: [String]) -> [String] {
+        paths.map(canonicalPath)
     }
 }

@@ -144,7 +144,7 @@ enum VSCodeWorkspaceBuilder {
 
     private static func encodeJSON(_ document: WorkspaceDocument) throws -> String {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         do {
             let data = try encoder.encode(document)
             guard let string = String(data: data, encoding: .utf8) else {

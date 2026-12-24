@@ -136,12 +136,16 @@ extension SystomLogicTests {
                 directories: ["/repo-one"],
                 loadClaudeMDFromAddedDirectories: false
             )
-            expect(single.contains("\"path\" : \"/repo-one\"") || single.contains("\"path\": \"/repo-one\""), "single folder path")
+            let singleObject = try JSONSerialization.jsonObject(with: Data(single.utf8)) as? [String: Any]
+            let singleFolders = singleObject?["folders"] as? [[String: Any]]
+            expect(singleFolders?.first?["path"] as? String == "/repo-one", "single folder path")
             expect(single.contains("terminal.integrated.hideOnStartup"), "hideOnStartup setting")
             expect(single.contains("\"runOn\" : \"folderOpen\"") || single.contains("\"runOn\": \"folderOpen\""), "folderOpen task")
             expect(single.contains("\"label\" : \"Claude Code\"") || single.contains("\"label\": \"Claude Code\""), "task label")
             expect(single.contains("\"isBackground\" : true") || single.contains("\"isBackground\": true"), "background task")
-            expect(single.contains("\"cwd\" : \"/repo-one\"") || single.contains("\"cwd\": \"/repo-one\""), "cwd primary")
+            let singleTasks = (singleObject?["tasks"] as? [String: Any])?["tasks"] as? [[String: Any]]
+            let singleOptions = singleTasks?.first?["options"] as? [String: Any]
+            expect(singleOptions?["cwd"] as? String == "/repo-one", "cwd primary")
             expect(single.contains("\"command\" : \"claude\"") || single.contains("\"command\": \"claude\""), "single-folder claude command")
 
             let multi = try VSCodeWorkspaceBuilder.workspaceJSON(
@@ -232,6 +236,16 @@ extension SystomLogicTests {
             "same target+paths matches"
         )
         expect(
+            OpenWithHistoryLogic.canonicalPath("/tmp")
+                == OpenWithHistoryLogic.canonicalPath("/private/tmp"),
+            "tmp symlink canonicalizes"
+        )
+        expect(
+            OpenWithHistoryLogic.canonicalPath("/var")
+                == OpenWithHistoryLogic.canonicalPath("/private/var"),
+            "var symlink canonicalizes"
+        )
+        expect(
             !OpenWithHistoryLogic.shouldUpdateExisting(
                 existing: recentKeep,
                 target: target,
@@ -245,6 +259,10 @@ extension SystomLogicTests {
         let dir = makeTempDirectory(prefix: "systom-history")
         defer { try? FileManager.default.removeItem(at: dir) }
         let fileURL = dir.appendingPathComponent("history.json")
+        let pathA = dir.appendingPathComponent("a", isDirectory: true)
+        let pathB = dir.appendingPathComponent("b", isDirectory: true)
+        try! FileManager.default.createDirectory(at: pathA, withIntermediateDirectories: true)
+        try! FileManager.default.createDirectory(at: pathB, withIntermediateDirectories: true)
 
         onMainActor {
             let store = OpenWithHistoryStore(
@@ -253,41 +271,39 @@ extension SystomLogicTests {
                 maxUnpinnedEntries: 40
             )
             let target = LaunchTarget.harness(.claudeCodeVSCode)
-            let paths = [
-                URL(fileURLWithPath: "/tmp/a-\(UUID().uuidString)"),
-                URL(fileURLWithPath: "/tmp/b-\(UUID().uuidString)"),
-            ]
-            // Create temp dirs so existence checks for other tests remain independent.
-            for url in paths {
-                try! FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            }
-            defer {
-                for url in paths { try? FileManager.default.removeItem(at: url) }
-            }
+            let paths = [pathA, pathB]
+            let firstUsedAt = Date()
+            let secondUsedAt = firstUsedAt.addingTimeInterval(10)
 
-            let first = store.record(target: target, paths: paths, at: Date(timeIntervalSince1970: 1000))
+            let first = store.record(target: target, paths: paths, at: firstUsedAt)
             expect(store.entries.count == 1, "first record")
-            let second = store.record(target: target, paths: paths, at: Date(timeIntervalSince1970: 2000))
+            expect(
+                store.entries.first?.paths == OpenWithHistoryLogic.canonicalPaths(paths),
+                "recorded paths are canonical"
+            )
+            let slashAlias = URL(fileURLWithPath: pathA.path + "/")
+            let aliased = [slashAlias, pathB]
+            let second = store.record(target: target, paths: aliased, at: secondUsedAt)
             expect(store.entries.count == 1, "dedupe same target+paths")
             expect(second.id == first.id, "same entry updated")
-            expect(store.entries[0].lastUsedAt.timeIntervalSince1970 == 2000, "timestamp updated")
+            expect(store.entries.first?.lastUsedAt == secondUsedAt, "timestamp updated")
 
             store.setPinned(id: first.id, pinned: true)
             expect(store.pinned.count == 1, "pinned section")
             expect(store.recent.isEmpty, "not in recent when pinned")
 
             store.rename(id: first.id, customName: "Platform Core")
-            expect(store.entries[0].customName == "Platform Core", "rename")
-            expect(store.entries[0].displayTitle == "Platform Core", "display title uses custom name")
+            expect(store.entries.first?.customName == "Platform Core", "rename")
+            expect(store.entries.first?.displayTitle == "Platform Core", "display title uses custom name")
 
             let other = store.record(
                 target: .harness(.claudeCodeTerminal),
-                paths: [paths[0]],
+                paths: [pathA],
                 at: Date()
             )
             expect(store.entries.count == 2, "different target creates new entry")
             store.clearRecent()
-            expect(store.entries.count == 1 && store.entries[0].isPinned, "clear recent keeps pinned")
+            expect(store.entries.count == 1 && store.entries.first?.isPinned == true, "clear recent keeps pinned")
             expect(other.id != first.id, "other was distinct")
         }
     }
