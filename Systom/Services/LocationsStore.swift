@@ -77,29 +77,69 @@ final class LocationsStore: ObservableObject {
         var seen = Set<String>()
         var cloudProviderTitles = Set<String>()
 
-        func append(_ item: LocationItem) {
-            let key = LocationsDiscoveryLogic.resolvedPath(for: item.url)
-            guard !seen.contains(key) else { return }
-            guard !LocationsDiscoveryLogic.isHidden(item.url, hidden: hiddenLocationPaths) else { return }
-            guard FileManager.default.fileExists(atPath: item.url.path) else { return }
-            seen.insert(key)
-            items.append(item)
-        }
-
         let home = FileManager.default.homeDirectoryForCurrentUser
+        let cloudStorage = home.appendingPathComponent("Library/CloudStorage")
 
-        // iCloud Drive
+        discoverICloudLocations(home: home, items: &items, seen: &seen)
+        discoverCloudStorageLocations(
+            cloudStorage: cloudStorage,
+            items: &items,
+            seen: &seen,
+            cloudProviderTitles: &cloudProviderTitles
+        )
+        discoverLegacyCloudLocations(
+            home: home,
+            items: &items,
+            seen: &seen,
+            cloudProviderTitles: cloudProviderTitles
+        )
+        discoverMountedVolumes(
+            cloudStorage: cloudStorage,
+            items: &items,
+            seen: &seen
+        )
+
+        locations = items
+    }
+
+    private func append(
+        _ item: LocationItem,
+        to items: inout [LocationItem],
+        seen: inout Set<String>
+    ) {
+        let key = LocationsDiscoveryLogic.resolvedPath(for: item.url)
+        guard !seen.contains(key) else { return }
+        guard !LocationsDiscoveryLogic.isHidden(item.url, hidden: hiddenLocationPaths) else { return }
+        guard FileManager.default.fileExists(atPath: item.url.path) else { return }
+        seen.insert(key)
+        items.append(item)
+    }
+
+    private func discoverICloudLocations(
+        home: URL,
+        items: inout [LocationItem],
+        seen: inout Set<String>
+    ) {
         let iCloudCandidates = [
             home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs"),
             home.appendingPathComponent("iCloud Drive (Archive)"),
         ]
         for url in iCloudCandidates where FileManager.default.fileExists(atPath: url.path) {
-            append(LocationItem(title: "iCloud Drive", url: url, systemImage: "icloud", isEjectable: false))
+            append(
+                LocationItem(title: "iCloud Drive", url: url, systemImage: "icloud", isEjectable: false),
+                to: &items,
+                seen: &seen
+            )
             break
         }
+    }
 
-        // Active File Provider / CloudStorage children (GoogleDrive-*, OneDrive-*, etc.)
-        let cloudStorage = home.appendingPathComponent("Library/CloudStorage")
+    private func discoverCloudStorageLocations(
+        cloudStorage: URL,
+        items: inout [LocationItem],
+        seen: inout Set<String>,
+        cloudProviderTitles: inout Set<String>
+    ) {
         var cloudCandidates: [LocationsDiscoveryLogic.CloudCandidate] = []
         if let children = try? FileManager.default.contentsOfDirectory(
             at: cloudStorage,
@@ -131,11 +171,19 @@ final class LocationsStore: ObservableObject {
                     url: candidate.url,
                     systemImage: candidate.systemImage,
                     isEjectable: false
-                )
+                ),
+                to: &items,
+                seen: &seen
             )
         }
+    }
 
-        // Legacy cloud paths — only when no active CloudStorage mount for that provider exists.
+    private func discoverLegacyCloudLocations(
+        home: URL,
+        items: inout [LocationItem],
+        seen: inout Set<String>,
+        cloudProviderTitles: Set<String>
+    ) {
         let cloudHints: [(String, String, [URL])] = [
             ("Google Drive", "externaldrive.badge.icloud", [
                 home.appendingPathComponent("Library/CloudStorage")
@@ -165,11 +213,20 @@ final class LocationsStore: ObservableObject {
                     providerAlreadyPresent: providerPresent
                 )
             }) {
-                append(LocationItem(title: title, url: url, systemImage: icon, isEjectable: false))
+                append(
+                    LocationItem(title: title, url: url, systemImage: icon, isEjectable: false),
+                    to: &items,
+                    seen: &seen
+                )
             }
         }
+    }
 
-        // Visible mounted volumes (skip hidden/system APFS volumes like Recovery).
+    private func discoverMountedVolumes(
+        cloudStorage: URL,
+        items: inout [LocationItem],
+        seen: inout Set<String>
+    ) {
         let volumeKeys: [URLResourceKey] = [
             .volumeNameKey,
             .volumeIsEjectableKey,
@@ -183,22 +240,8 @@ final class LocationsStore: ObservableObject {
             options: [.skipHiddenVolumes]
         ) ?? []
 
-        let cloudStorageResolved = LocationsDiscoveryLogic.resolvedPath(for: cloudStorage)
         let volumes = mounted
-            .filter { vol in
-                let path = vol.standardizedFileURL.path
-                if path == "/" { return false }
-                let values = try? vol.resourceValues(forKeys: [.volumeIsBrowsableKey])
-                if values?.volumeIsBrowsable == false { return false }
-                // CloudStorage File Provider mounts are already listed above.
-                let resolved = LocationsDiscoveryLogic.resolvedPath(for: vol)
-                if resolved == cloudStorageResolved
-                    || resolved.hasPrefix(cloudStorageResolved + "/")
-                    || seen.contains(resolved) {
-                    return false
-                }
-                return true
-            }
+            .filter { isBrowsableVolume($0, cloudStorage: cloudStorage, seen: seen) }
             .sorted {
                 $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
             }
@@ -217,11 +260,25 @@ final class LocationsStore: ObservableObject {
                     url: vol,
                     systemImage: ejectable ? "externaldrive" : "internaldrive",
                     isEjectable: ejectable
-                )
+                ),
+                to: &items,
+                seen: &seen
             )
         }
+    }
 
-        locations = items
+    private func isBrowsableVolume(_ vol: URL, cloudStorage: URL, seen: Set<String>) -> Bool {
+        if vol.standardizedFileURL.path == "/" { return false }
+        let values = try? vol.resourceValues(forKeys: [.volumeIsBrowsableKey])
+        if values?.volumeIsBrowsable == false { return false }
+        let resolved = LocationsDiscoveryLogic.resolvedPath(for: vol)
+        let cloudStorageResolved = LocationsDiscoveryLogic.resolvedPath(for: cloudStorage)
+        if resolved == cloudStorageResolved
+            || resolved.hasPrefix(cloudStorageResolved + "/")
+            || seen.contains(resolved) {
+            return false
+        }
+        return true
     }
 
     @discardableResult
