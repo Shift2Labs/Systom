@@ -162,7 +162,15 @@ extension SystomLogicTests {
         let dir = makeTempDirectory(prefix: "systom-vscode-launch")
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        // Prefer bundled CLI when resolveVSCodeCLI returns a path.
+        testVSCodeLaunchPrefersBundledCLI(directory: dir, workspaceURL: workspaceURL)
+        testVSCodeLaunchUsesBundleID(directory: dir, workspaceURL: workspaceURL)
+        testVSCodeLaunchFallsBackToAppName(directory: dir, workspaceURL: workspaceURL)
+        testVSCodeLaunchFailsWhenMissing(directory: dir, workspaceURL: workspaceURL)
+        testDefaultVSCodeCLILookup()
+    }
+
+    /// Prefer bundled CLI when resolveVSCodeCLI returns a path.
+    private static func testVSCodeLaunchPrefersBundledCLI(directory: URL, workspaceURL: URL) {
         var recorded: [(String, [String])] = []
         var launcher = HarnessLauncher()
         launcher.resolveVSCodeCLI = {
@@ -175,7 +183,7 @@ extension SystomLogicTests {
         do {
             try launcher.launch(
                 preset: .claudeCodeVSCode,
-                directories: [dir],
+                directories: [directory],
                 settings: .default
             )
             expect(recorded.count == 1, "CLI path: one process")
@@ -192,10 +200,12 @@ extension SystomLogicTests {
             failures += 1
             fputs("FAIL: VS Code CLI launch error \(error)\n", stderr)
         }
+    }
 
-        // No CLI: force Visual Studio Code by bundle ID (never generic URL open).
-        recorded = []
-        launcher = HarnessLauncher()
+    /// No CLI: force Visual Studio Code by bundle ID (never generic URL open).
+    private static func testVSCodeLaunchUsesBundleID(directory: URL, workspaceURL: URL) {
+        var recorded: [(String, [String])] = []
+        var launcher = HarnessLauncher()
         launcher.resolveVSCodeCLI = { nil }
         launcher.writeWorkspace = { _, _ in workspaceURL }
         launcher.runProcess = { exe, args, _, _ in
@@ -204,7 +214,7 @@ extension SystomLogicTests {
         do {
             try launcher.launch(
                 preset: .claudeCodeVSCode,
-                directories: [dir],
+                directories: [directory],
                 settings: .default
             )
             expect(recorded.count == 1, "bundle ID path: one process")
@@ -225,11 +235,13 @@ extension SystomLogicTests {
             failures += 1
             fputs("FAIL: VS Code bundle ID launch error \(error)\n", stderr)
         }
+    }
 
-        // open -b fails → fall back to open -a "Visual Studio Code".
-        recorded = []
+    /// open -b fails → fall back to open -a "Visual Studio Code".
+    private static func testVSCodeLaunchFallsBackToAppName(directory: URL, workspaceURL: URL) {
+        var recorded: [(String, [String])] = []
         var attempt = 0
-        launcher = HarnessLauncher()
+        var launcher = HarnessLauncher()
         launcher.resolveVSCodeCLI = { nil }
         launcher.writeWorkspace = { _, _ in workspaceURL }
         launcher.runProcess = { exe, args, _, _ in
@@ -242,7 +254,7 @@ extension SystomLogicTests {
         do {
             try launcher.launch(
                 preset: .claudeCodeVSCode,
-                directories: [dir],
+                directories: [directory],
                 settings: .default
             )
             expect(recorded.count == 2, "fallback path: two open attempts")
@@ -254,10 +266,11 @@ extension SystomLogicTests {
             failures += 1
             fputs("FAIL: VS Code open -a fallback error \(error)\n", stderr)
         }
+    }
 
-        // Both open attempts fail → vsCodeOpenFailed (never generic NSWorkspace open).
-        recorded = []
-        launcher = HarnessLauncher()
+    /// Both open attempts fail → vsCodeOpenFailed (never generic NSWorkspace open).
+    private static func testVSCodeLaunchFailsWhenMissing(directory: URL, workspaceURL: URL) {
+        var launcher = HarnessLauncher()
         launcher.resolveVSCodeCLI = { nil }
         launcher.writeWorkspace = { _, _ in workspaceURL }
         launcher.runProcess = { _, _, _, _ in
@@ -266,7 +279,7 @@ extension SystomLogicTests {
         do {
             try launcher.launch(
                 preset: .claudeCodeVSCode,
-                directories: [dir],
+                directories: [directory],
                 settings: .default
             )
             failures += 1
@@ -277,8 +290,10 @@ extension SystomLogicTests {
             failures += 1
             fputs("FAIL: unexpected error \(error)\n", stderr)
         }
+    }
 
-        // defaultVSCodeCLI resolves via bundle URL → Contents/Resources/app/bin/code.
+    /// defaultVSCodeCLI resolves via bundle URL → Contents/Resources/app/bin/code.
+    private static func testDefaultVSCodeCLILookup() {
         let bundleRoot = URL(fileURLWithPath: "/fake/Visual Studio Code.app")
         let expectedCLI = bundleRoot.appendingPathComponent("Contents/Resources/app/bin/code")
         var queriedBundleID: String?
