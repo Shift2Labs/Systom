@@ -65,6 +65,11 @@ struct SystomApp: App {
                     NotificationCenter.default.post(name: .systomGetInfo, object: nil)
                 }
                 .keyboardShortcut("i", modifiers: .command)
+
+                Button("Add to Selection") {
+                    NotificationCenter.default.post(name: .systomAddToSelection, object: nil)
+                }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .undoRedo) {
@@ -219,4 +224,5 @@ extension Notification.Name {
     static let systomPreviewFileDidChangeOnDisk = Notification.Name("systom.previewFileDidChangeOnDisk")
     static let systomDuplicate = Notification.Name("systom.duplicate")
     static let systomGetInfo = Notification.Name("systom.getInfo")
+    static let systomAddToSelection = Notification.Name("systom.addToSelection")
 }

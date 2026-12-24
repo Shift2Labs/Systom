@@ -20,8 +20,14 @@ swiftc \
   -framework SwiftUI \
   -o "$OUT" \
   Tests/SystomLogicTests.swift \
+  Tests/HarnessLogicTests.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \
+  Systom/Models/Launcher.swift \
+  Systom/Models/ShellEscape.swift \
+  Systom/Models/HarnessPreset.swift \
+  Systom/Models/LaunchTarget.swift \
+  Systom/Models/OpenWithHistoryEntry.swift \
   Systom/Services/PreviewFormatting.swift \
   Systom/Services/PreviewSyntaxHighlighting.swift \
   Systom/Services/FileOps.swift \
@@ -35,7 +41,12 @@ swiftc \
   Systom/Services/MarkdownHTML.swift \
   Systom/Services/Theme.swift \
   Systom/Services/AppPreferences.swift \
-  Systom/Services/NavigationState.swift
+  Systom/Services/NavigationState.swift \
+  Systom/Services/ClaudeCodeCommand.swift \
+  Systom/Services/TerminalLaunchBuilder.swift \
+  Systom/Services/VSCodeWorkspaceBuilder.swift \
+  Systom/Services/SelectionStore.swift \
+  Systom/Services/OpenWithHistoryStore.swift
 
 echo "==> Running logic tests"
 "$OUT"

@@ -129,12 +129,73 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                Section {
+                    Picker("Default terminal", selection: $preferences.preferredTerminal) {
+                        ForEach(TerminalApp.allCases) { app in
+                            Text(app.title).tag(app)
+                        }
+                    }
+                    Toggle(
+                        "Load CLAUDE.md from added directories",
+                        isOn: $preferences.loadClaudeMDFromAddedDirectories
+                    )
+                    Text(
+                        "When enabled, Claude Code launches set "
+                            + "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 so CLAUDE.md files "
+                            + "in --add-dir folders are loaded."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                    Text(
+                        "VS Code harness: the first time you open a Systom-generated workspace, "
+                            + "trust the folder under Application Support/Systom/workspaces and "
+                            + "enable task.allowAutomaticTasks so the folderOpen Claude Code task runs."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                } header: {
+                    Text("AI Harness")
+                }
+
+                Section {
+                    Stepper(
+                        value: $preferences.openWithHistoryRetentionDays,
+                        in: 0...365,
+                        step: 1
+                    ) {
+                        Text(
+                            preferences.openWithHistoryRetentionDays == 0
+                                ? "Retention: never age out"
+                                : "Retention: \(preferences.openWithHistoryRetentionDays) days"
+                        )
+                    }
+                    Stepper(
+                        value: $preferences.openWithHistoryMaxUnpinned,
+                        in: 5...200,
+                        step: 5
+                    ) {
+                        Text("Max unpinned entries: \(preferences.openWithHistoryMaxUnpinned)")
+                    }
+                    Text("Pinned history entries never age out or count toward the unpinned cap.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Open With History")
+                }
             }
             .formStyle(.grouped)
             .padding(.bottom, 8)
+            .onChange(of: preferences.openWithHistoryRetentionDays) { _, days in
+                OpenWithHistoryStore.shared.retentionDays = days
+            }
+            .onChange(of: preferences.openWithHistoryMaxUnpinned) { _, maxEntries in
+                OpenWithHistoryStore.shared.maxUnpinnedEntries = maxEntries
+            }
         }
         .frame(minWidth: 640, minHeight: 640)
-        .frame(width: 680, height: 720)
+        .frame(width: 680, height: 780)
     }
 
     private func formatterBinding(for id: UUID) -> Binding<ContentFormatter> {

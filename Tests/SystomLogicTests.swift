@@ -50,6 +50,15 @@ enum SystomLogicTests {
         testFileContextPolicyProtectedFolders()
         testFileContextPolicyNavigationAfterDelete()
         testFileContextPolicyNavigationAfterRename()
+        testShellEscape()
+        testSelectionStagingLogic()
+        testClaudeCodeCommandBuilding()
+        testTerminalLaunchBuilder()
+        testVSCodeWorkspaceJSON()
+        testOpenWithHistoryLogic()
+        testOpenWithHistoryStore()
+        testOpenWithHistoryMissingPaths()
+        testLaunchTargetMenuItems()
         if failures == 0 {
             print("All tests passed.")
         } else {

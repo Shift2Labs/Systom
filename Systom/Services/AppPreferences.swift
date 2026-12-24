@@ -67,6 +67,26 @@ final class AppPreferences: ObservableObject {
         didSet { saveSyntaxPaletteOverrides() }
     }
 
+    /// Default terminal for Claude Code (Terminal) harness launches.
+    @Published var preferredTerminal: TerminalApp {
+        didSet { defaults.set(preferredTerminal.rawValue, forKey: Keys.preferredTerminal) }
+    }
+
+    /// When true, Claude Code multi-dir launches set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
+    @Published var loadClaudeMDFromAddedDirectories: Bool {
+        didSet { defaults.set(loadClaudeMDFromAddedDirectories, forKey: Keys.loadClaudeMD) }
+    }
+
+    /// Days to keep unpinned Open With history (0 = no age pruning).
+    @Published var openWithHistoryRetentionDays: Int {
+        didSet { defaults.set(openWithHistoryRetentionDays, forKey: Keys.historyRetentionDays) }
+    }
+
+    /// Max unpinned Open With history entries (pinned never age out / count separately).
+    @Published var openWithHistoryMaxUnpinned: Int {
+        didSet { defaults.set(openWithHistoryMaxUnpinned, forKey: Keys.historyMaxUnpinned) }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -80,6 +100,10 @@ final class AppPreferences: ObservableObject {
         static let appearanceMode = "systom.appearanceMode"
         static let previewFileRules = "systom.previewFileRules"
         static let syntaxPaletteOverrides = "systom.syntaxPaletteOverrides"
+        static let preferredTerminal = "systom.preferredTerminal"
+        static let loadClaudeMD = "systom.loadClaudeMDFromAddedDirectories"
+        static let historyRetentionDays = "systom.openWithHistory.retentionDays"
+        static let historyMaxUnpinned = "systom.openWithHistory.maxUnpinned"
     }
 
     init() {
@@ -107,6 +131,18 @@ final class AppPreferences: ObservableObject {
         } else {
             appearanceMode = .system
         }
+        if let raw = defaults.string(forKey: Keys.preferredTerminal),
+           let terminal = TerminalApp(rawValue: raw) {
+            preferredTerminal = terminal
+        } else {
+            preferredTerminal = TerminalLaunchBuilder.preferredDefault()
+        }
+        loadClaudeMDFromAddedDirectories =
+            defaults.object(forKey: Keys.loadClaudeMD) as? Bool ?? false
+        openWithHistoryRetentionDays =
+            defaults.object(forKey: Keys.historyRetentionDays) as? Int ?? 30
+        openWithHistoryMaxUnpinned =
+            defaults.object(forKey: Keys.historyMaxUnpinned) as? Int ?? 40
         previewFileRules = Self.loadPreviewFileRules(from: defaults)
         syntaxPaletteOverrides = Self.loadSyntaxPaletteOverrides(from: defaults)
         AppearanceApplier.apply(appearanceMode)

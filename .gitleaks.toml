@@ -14,3 +14,16 @@ paths = [
 regexes = [
   '''systom\.favorites\.v1''',
 ]
+
+[[allowlists]]
+# UserDefaults / Application Support key names, not credentials.
+description = "Systom preference and history persistence keys"
+paths = [
+  '''Systom/Services/AppPreferences\.swift''',
+  '''Systom/Services/OpenWithHistoryStore\.swift''',
+]
+regexes = [
+  '''systom\.openWithHistory\.''',
+  '''systom\.preferredTerminal''',
+  '''systom\.loadClaudeMDFromAddedDirectories''',
+]
