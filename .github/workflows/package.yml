@@ -55,7 +55,7 @@ jobs:
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Systom-dmg
+          name: Systom.IO-dmg
           path: dist/*.dmg
           if-no-files-found: error
 
@@ -70,7 +70,7 @@ jobs:
       - name: Download DMG artifact
         uses: actions/download-artifact@v8
         with:
-          name: Systom-dmg
+          name: Systom.IO-dmg
           path: dist
 
       - name: Attach DMG to GitHub Release

@@ -24,7 +24,7 @@ struct SystomApp: App {
                 NSApp.keyWindow?.tabbingMode = .preferred
             }
             .alert(
-                updates.availableUpdate.map { "Systom \($0.version) is available" } ?? "Update available",
+                updates.availableUpdate.map { "Systom.IO \($0.version) is available" } ?? "Update available",
                 isPresented: $updates.showUpdateAlert
             ) {
                 Button("Download") { updates.openDownload() }
@@ -36,7 +36,7 @@ struct SystomApp: App {
             .alert("You’re up to date", isPresented: $updates.showUpToDateAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Systom \(updates.currentVersion) is the latest release.")
+                Text("Systom.IO \(updates.currentVersion) is the latest release.")
             }
         }
         .windowStyle(.automatic)
@@ -175,10 +175,10 @@ struct SystomApp: App {
 
     private var updateAlertMessage: String {
         guard let release = updates.availableUpdate else {
-            return "A newer Systom release is available."
+            return "A newer Systom.IO release is available."
         }
         let current = updates.currentVersion
-        var message = "You have \(current). Download the DMG and drag Systom into Applications to update."
+        var message = "You have \(current). Download the DMG and drag Systom.IO into Applications to update."
         if let notes = release.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             let trimmed = notes.count > 280 ? String(notes.prefix(280)) + "…" : notes
             message += "\n\n" + trimmed

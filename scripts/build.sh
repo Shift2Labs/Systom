@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local Debug/Release build of Systom.app (swiftc fallback if xcodebuild fails).
+# Local Debug/Release build of Systom.IO.app (swiftc fallback if xcodebuild fails).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,7 @@ cd "$ROOT"
 CONFIG="${1:-Debug}"
 DERIVED="${ROOT}/build/DerivedData"
 SWIFTC_OUT="${ROOT}/build/swiftc-app"
-APP_NAME="Systom.app"
+APP_NAME="Systom.IO.app"
 
 build_xcode() {
   if ! xcodebuild \
@@ -50,7 +50,7 @@ build_swiftc() {
     -framework QuickLookUI \
     -framework Quartz \
     -framework AppKit \
-    -o "${macos_dir}/Systom" \
+    -o "${macos_dir}/Systom.IO" \
     "${ROOT}/Systom/SystomApp.swift" \
     "${ROOT}"/Systom/Models/*.swift \
     "${ROOT}"/Systom/Services/*.swift \
@@ -61,14 +61,14 @@ build_swiftc() {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleExecutable</key><string>Systom</string>
+	<key>CFBundleExecutable</key><string>Systom.IO</string>
 	<key>CFBundleIdentifier</key><string>com.systom.app</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
-	<key>CFBundleName</key><string>Systom</string>
+	<key>CFBundleName</key><string>Systom.IO</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.5.3</string>
-	<key>CFBundleVersion</key><string>4</string>
+	<key>CFBundleShortVersionString</key><string>1.5.4</string>
+	<key>CFBundleVersion</key><string>5</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSHighResolutionCapable</key><true/>
@@ -84,7 +84,7 @@ EOF
   echo "$app"
 }
 
-echo "==> Building Systom (${CONFIG})"
+echo "==> Building Systom.IO (${CONFIG})"
 if APP_PATH="$(build_xcode 2>/tmp/systom-build-xcode.log)"; then
   :
 else

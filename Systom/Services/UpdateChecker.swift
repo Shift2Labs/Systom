@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// Checks GitHub Releases for a newer Systom version.
+/// Checks GitHub Releases for a newer Systom.IO version.
 /// Downloads open in the browser / DMG — silent replace needs Developer ID (#5).
 @MainActor
 final class UpdateChecker: ObservableObject {
@@ -21,7 +21,7 @@ final class UpdateChecker: ObservableObject {
     @Published var showUpdateAlert = false
     @Published var showUpToDateAlert = false
 
-    private let repoAPI = URL(string: "https://api.github.com/repos/Shift2Labs/Systom/releases/latest")!
+    private let repoAPI = URL(string: "https://api.github.com/repos/Shift2Labs/Systom.IO/releases/latest")!
     private let checkInterval: TimeInterval = 3 * 60 * 60
     private var timer: Timer?
     private var manualCheck = false
@@ -123,7 +123,7 @@ final class UpdateChecker: ObservableObject {
 
     private func fetchLatestRelease() async throws -> ReleaseInfo {
         var request = URLRequest(url: repoAPI)
-        request.setValue("Systom/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Systom.IO/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 20
 
@@ -147,7 +147,7 @@ final class UpdateChecker: ObservableObject {
         }
         let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         let html = (json["html_url"] as? String).flatMap(URL.init(string:))
-            ?? URL(string: "https://github.com/Shift2Labs/Systom/releases/latest")!
+            ?? URL(string: "https://github.com/Shift2Labs/Systom.IO/releases/latest")!
         let notes = json["body"] as? String
         var dmgURL: URL?
         if let assets = json["assets"] as? [[String: Any]] {
