@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var preferences: AppPreferences
     @ObservedObject private var formatters = FormatterStore.shared
+    @ObservedObject private var locationsStore = LocationsStore.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -183,6 +184,34 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 } header: {
                     Text("Open With History")
+                }
+
+                Section {
+                    if locationsStore.hiddenLocationPaths.isEmpty {
+                        Text("No hidden Locations. Right-click a Locations row in the sidebar and choose Hide from Sidebar.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(locationsStore.hiddenLocationPaths.sorted(), id: \.self) { path in
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(path)
+                                    .lineLimit(2)
+                                    .truncationMode(.middle)
+                                Spacer()
+                                Button("Show") {
+                                    locationsStore.unhide(path)
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
+                        Button("Restore All Hidden Locations") {
+                            locationsStore.unhideAll()
+                        }
+                    }
+                } header: {
+                    Text("Hidden Locations")
+                } footer: {
+                    Text("Hidden entries stay out of the sidebar Locations list until you restore them here or via Show Hidden Locations.")
+                        .font(.caption)
                 }
             }
             .formStyle(.grouped)
