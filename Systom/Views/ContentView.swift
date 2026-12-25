@@ -39,6 +39,7 @@ struct ContentView: View {
                 moveCoordinator: moveCoordinator,
                 onPerformMove: performMove
             )
+            .zoomPane(.tree)
             .navigationSplitViewColumnWidth(min: 140, ideal: 180, max: 260)
         } content: {
             DirectoryTreeView(
@@ -56,6 +57,7 @@ struct ContentView: View {
                 onPerformMove: performMove
             )
             .id(treeRoot.path)
+            .zoomPane(.tree)
             .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 360)
         } detail: {
             // Status bar lives in this VStack (not safeAreaInset) so the AppKit
@@ -96,6 +98,11 @@ struct ContentView: View {
                     onError: { fileOpError = $0 }
                 )
             }
+        }
+        .background(ZoomGestureMonitor())
+        .overlay(alignment: .center) {
+            ZoomHUDView()
+                .allowsHitTesting(false)
         }
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {

@@ -7,11 +7,16 @@ struct FileTableView: NSViewRepresentable {
     @Binding var selection: Set<URL>
     var sortColumn: AppPreferences.SortColumn
     var sortAscending: Bool
+    var listZoom: Double = ZoomLogic.default
     var onActivate: (URL) -> Void
     var onSort: (AppPreferences.SortColumn) -> Void
     /// Request moving `sources` into `destination` directory (confirm handled upstream).
     var onMoveRequest: ([URL], URL) -> Void
     var contextActions: FileContextActions
+
+    private var listMetrics: ZoomLogic.ListMetrics {
+        ZoomLogic.ListMetrics.at(listZoom)
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -36,13 +41,14 @@ struct FileTableView: NSViewRepresentable {
         table.allowsEmptySelection = true
         table.allowsColumnSelection = false
         table.usesAlternatingRowBackgroundColors = true
-        table.rowHeight = 22
+        let metrics = listMetrics
+        table.rowHeight = metrics.rowHeight
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClick(_:))
         table.style = .inset
         table.usesAutomaticRowHeights = false
-        table.intercellSpacing = NSSize(width: 0, height: 2)
+        table.intercellSpacing = NSSize(width: 0, height: metrics.intercellHeight)
         table.registerForDraggedTypes([.fileURL])
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.setDraggingSourceOperationMask([.move, .copy], forLocal: false)
@@ -75,6 +81,7 @@ struct FileTableView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let previousSort = (context.coordinator.parent.sortColumn, context.coordinator.parent.sortAscending)
+        let previousZoom = context.coordinator.parent.listZoom
         let oldCut = context.coordinator.parent.contextActions.cutURLs
         context.coordinator.parent = self
         guard let table = context.coordinator.tableView else { return }
@@ -87,6 +94,20 @@ struct FileTableView: NSViewRepresentable {
         let countChanged = oldIDs.count != newIDs.count
         let idsChanged = oldIDs != newIDs
         let sortChanged = previousSort != (sortColumn, sortAscending)
+        let zoomChanged = abs(previousZoom - listZoom) > 0.000_1
+        let metrics = listMetrics
+
+        if zoomChanged {
+            // Preserve scroll position while row heights change with zoom.
+            let clip = scrollView.contentView
+            let savedOrigin = clip.bounds.origin
+            table.rowHeight = metrics.rowHeight
+            table.intercellSpacing = NSSize(width: 0, height: metrics.intercellHeight)
+            table.reloadData()
+            context.coordinator.relayoutDocument(in: scrollView)
+            clip.scroll(to: savedOrigin)
+            scrollView.reflectScrolledClipView(clip)
+        }
 
         // Don't blow away an in-progress inline rename.
         if context.coordinator.isRenaming {
@@ -196,6 +217,7 @@ struct FileTableView: NSViewRepresentable {
             let node = nodes[row]
             let id = tableColumn.identifier
             let isCut = parent.contextActions.cutURLs.contains(node.url)
+            let metrics = ZoomLogic.ListMetrics.at(parent.listZoom)
 
             let cell = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView
                 ?? makeCell(identifier: id)
@@ -216,11 +238,13 @@ struct FileTableView: NSViewRepresentable {
                 } else {
                     iconDescription = "Document"
                 }
+                let symbolConfig = NSImage.SymbolConfiguration(pointSize: metrics.iconSize, weight: .regular)
                 cell.imageView?.image = NSImage(
                     systemSymbolName: symbol,
                     accessibilityDescription: iconDescription
-                )
+                )?.withSymbolConfiguration(symbolConfig)
                 cell.imageView?.setAccessibilityElement(false)
+                applyIconSize(metrics.iconSize, on: cell)
                 // Don't clobber the field mid-rename.
                 if !(isRenaming && renameURL == node.url) {
                     cell.textField?.stringValue = node.name
@@ -231,12 +255,12 @@ struct FileTableView: NSViewRepresentable {
                 cell.textField?.textColor = isCut
                     ? .tertiaryLabelColor
                     : (node.isHidden ? .secondaryLabelColor : .labelColor)
-                cell.textField?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+                cell.textField?.font = .monospacedSystemFont(ofSize: metrics.nameFontSize, weight: .regular)
                 cell.textField?.delegate = self
                 cell.textField?.target = self
                 cell.textField?.action = #selector(renameFieldAction(_:))
                 cell.textField?.setAccessibilityElement(false)
-                configureCloudBadge(on: cell, for: node)
+                configureCloudBadge(on: cell, for: node, size: metrics.badgeSize)
             case "size":
                 cell.imageView?.image = nil
                 if let size = node.size {
@@ -245,7 +269,7 @@ struct FileTableView: NSViewRepresentable {
                     cell.textField?.stringValue = node.isDirectory ? "—" : ""
                 }
                 cell.textField?.textColor = isCut ? .tertiaryLabelColor : .secondaryLabelColor
-                cell.textField?.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+                cell.textField?.font = .monospacedSystemFont(ofSize: metrics.secondaryFontSize, weight: .regular)
                 cell.textField?.alignment = .right
                 cell.textField?.setAccessibilityElement(false)
             case "modified":
@@ -256,7 +280,7 @@ struct FileTableView: NSViewRepresentable {
                     cell.textField?.stringValue = ""
                 }
                 cell.textField?.textColor = isCut ? .tertiaryLabelColor : .secondaryLabelColor
-                cell.textField?.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+                cell.textField?.font = .monospacedSystemFont(ofSize: metrics.secondaryFontSize, weight: .regular)
                 cell.textField?.setAccessibilityElement(false)
             default:
                 break
@@ -283,7 +307,15 @@ struct FileTableView: NSViewRepresentable {
             return rowView
         }
 
-        private func configureCloudBadge(on cell: NSTableCellView, for node: FileNode) {
+        private func applyIconSize(_ size: CGFloat, on cell: NSTableCellView) {
+            guard let imageView = cell.imageView else { return }
+            for constraint in imageView.constraints where
+                constraint.firstAttribute == .width || constraint.firstAttribute == .height {
+                constraint.constant = size
+            }
+        }
+
+        private func configureCloudBadge(on cell: NSTableCellView, for node: FileNode, size: CGFloat) {
             let tag = 0xC10D
             let existing = cell.viewWithTag(tag) as? NSImageView
             guard let badgeName = node.cloudDownloadState.badgeSystemImage else {
@@ -291,7 +323,7 @@ struct FileTableView: NSViewRepresentable {
                 existing?.image = nil
                 return
             }
-                let badge = existing ?? {
+            let badge = existing ?? {
                 let view = NSImageView()
                 view.tag = tag
                 view.translatesAutoresizingMaskIntoConstraints = false
@@ -300,13 +332,21 @@ struct FileTableView: NSViewRepresentable {
                 NSLayoutConstraint.activate([
                     view.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
                     view.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                    view.widthAnchor.constraint(equalToConstant: 12),
-                    view.heightAnchor.constraint(equalToConstant: 12),
+                    view.widthAnchor.constraint(equalToConstant: size),
+                    view.heightAnchor.constraint(equalToConstant: size),
                 ])
                 return view
             }()
             badge.isHidden = false
-            badge.image = NSImage(systemSymbolName: badgeName, accessibilityDescription: node.cloudDownloadState.statusPhrase)
+            for constraint in badge.constraints where
+                constraint.firstAttribute == .width || constraint.firstAttribute == .height {
+                constraint.constant = size
+            }
+            let config = NSImage.SymbolConfiguration(pointSize: size, weight: .semibold)
+            badge.image = NSImage(
+                systemSymbolName: badgeName,
+                accessibilityDescription: node.cloudDownloadState.statusPhrase
+            )?.withSymbolConfiguration(config)
             badge.setAccessibilityElement(false)
         }
 
