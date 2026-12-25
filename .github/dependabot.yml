@@ -9,9 +9,9 @@ updates:
       - dependencies
       - github-actions
 
-  # Ready when a Package.swift / SPM manifest is added.
+  # Tracks SystomSyntax via the Xcode workspace Package.resolved pin.
   - package-ecosystem: swift
-    directory: /
+    directory: /Systom.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

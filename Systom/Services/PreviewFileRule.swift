@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 /// How a matching file should be treated in the preview panel.
 enum PreviewTreatment: String, CaseIterable, Identifiable, Codable {
@@ -149,7 +152,7 @@ enum PreviewClassification {
         return nil
     }
 
-    var syntax: PreviewFormatKind? {
+    var syntax: SyntaxLanguage? {
         activeFormatter?.syntax
     }
 

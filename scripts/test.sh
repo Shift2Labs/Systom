@@ -5,6 +5,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# shellcheck source=resolve-systomsyntax.sh
+source "${ROOT}/scripts/resolve-systomsyntax.sh"
+
 SDK="$(xcrun --show-sdk-path)"
 ARCH="$(uname -m)"
 OUT="${ROOT}/build/systom-tests"
@@ -19,9 +22,11 @@ swiftc \
   -framework AppKit \
   -framework SwiftUI \
   -o "$OUT" \
+  "${SYSTOM_SYNTAX_SOURCES[@]}" \
   Tests/SystomLogicTests.swift \
   Tests/HarnessLogicTests.swift \
   Tests/LocationsDiscoveryLogicTests.swift \
+  Tests/SystomSyntaxLogicTests.swift \
   Systom/Services/LocationsDiscoveryLogic.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \

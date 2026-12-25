@@ -1,5 +1,7 @@
 import Foundation
 
+/// Built-in pretty-print engines (JSON / XML / YAML).
+/// Syntax coloring for the preview panel uses `SyntaxLanguage` from SystomSyntax.
 enum PreviewFormatKind: String, CaseIterable, Identifiable, Codable {
     case json
     case xml

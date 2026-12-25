@@ -1,5 +1,8 @@
 import AppKit
 import SwiftUI
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 /// Selectable text preview backed by NSTextView so ⌘C works.
 /// Optionally editable for save-back-to-disk workflows.
@@ -12,7 +15,7 @@ struct PreviewTextView: NSViewRepresentable {
     var revision: String = ""
     var isEditable: Bool = false
     /// When set with `syntaxTheme`, live-edits recolor in place without wiping undo.
-    var syntaxKind: PreviewFormatKind? = nil
+    var syntaxLanguage: SyntaxLanguage? = nil
     var syntaxTheme: AppTheme? = nil
     var onTextChange: ((String) -> Void)?
 
@@ -87,11 +90,11 @@ struct PreviewTextView: NSViewRepresentable {
     }
 
     private var usesSyntaxHighlighting: Bool {
-        attributed != nil || syntaxKind != nil
+        attributed != nil || syntaxLanguage != nil
     }
 
     private func syncHighlightConfig(to coordinator: Coordinator) {
-        coordinator.syntaxKind = syntaxKind
+        coordinator.syntaxLanguage = syntaxLanguage
         coordinator.syntaxTheme = syntaxTheme
     }
 
@@ -153,7 +156,7 @@ struct PreviewTextView: NSViewRepresentable {
         weak var textView: NSTextView?
         var lastRevision: String?
         var onTextChange: ((String) -> Void)?
-        var syntaxKind: PreviewFormatKind?
+        var syntaxLanguage: SyntaxLanguage?
         var syntaxTheme: AppTheme?
 
         init(onTextChange: ((String) -> Void)?) {
@@ -162,10 +165,10 @@ struct PreviewTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView else { return }
-            if let kind = syntaxKind,
+            if let language = syntaxLanguage,
                let theme = syntaxTheme,
                let storage = textView.textStorage {
-                PreviewSyntaxHighlighting.recolor(storage, as: kind, theme: theme)
+                PreviewSyntaxHighlighting.recolor(storage, language: language, theme: theme)
             }
             onTextChange?(textView.string)
         }

@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 enum SettingsTab: String, Hashable, CaseIterable, Identifiable {
     case general
@@ -502,9 +505,9 @@ private struct FormatterEditorRow: View {
             }
 
             Picker("Syntax coloring", selection: syntaxBinding) {
-                Text("None").tag(Optional<PreviewFormatKind>.none)
-                ForEach(PreviewFormatKind.allCases) { kind in
-                    Text(kind.title).tag(Optional(kind))
+                Text("Auto").tag(Optional<SyntaxLanguage>.none)
+                ForEach(SyntaxLanguage.allCases) { language in
+                    Text(language.displayName).tag(Optional(language))
                 }
             }
 
@@ -534,7 +537,7 @@ private struct FormatterEditorRow: View {
         }
     }
 
-    private var syntaxBinding: Binding<PreviewFormatKind?> {
+    private var syntaxBinding: Binding<SyntaxLanguage?> {
         Binding(
             get: { formatter.syntax },
             set: { formatter.syntax = $0 }

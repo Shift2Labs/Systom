@@ -9,6 +9,7 @@ excluded:
   - build
   - dist
   - .build
+  - .deps
   - scripts
 
 disabled_rules:

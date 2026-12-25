@@ -1,6 +1,9 @@
 import AppKit
 import PDFKit
 import SwiftUI
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 struct PreviewPanel: View {
     let url: URL?
@@ -207,13 +210,14 @@ struct PreviewPanel: View {
                 MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
             } else {
                 let plain = displayContent ?? rawContent
+                let language = resolvedSyntaxLanguage(for: plain)
                 PreviewTextView(
                     text: plain,
                     isMonospaced: true,
-                    attributed: highlightedContent(for: plain),
-                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")-\(isDirty)-\(canEditText)",
+                    attributed: highlightedContent(for: plain, language: language),
+                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(language.rawValue)-\(isDirty)-\(canEditText)",
                     isEditable: canEditText,
-                    syntaxKind: activeFormatter?.syntax,
+                    syntaxLanguage: language == .plainText ? nil : language,
                     syntaxTheme: appTheme,
                     onTextChange: { newText in
                         displayContent = newText
@@ -234,9 +238,20 @@ struct PreviewPanel: View {
         load(newURL)
     }
 
-    private func highlightedContent(for text: String) -> NSAttributedString? {
-        guard let syntax = activeFormatter?.syntax else { return nil }
-        return PreviewSyntaxHighlighting.highlight(text, as: syntax, theme: appTheme)
+    private func resolvedSyntaxLanguage(for text: String) -> SyntaxLanguage {
+        PreviewSyntaxHighlighting.resolveLanguage(
+            preference: activeFormatter?.syntax,
+            fileName: url?.lastPathComponent,
+            content: text
+        )
+    }
+
+    private func highlightedContent(
+        for text: String,
+        language: SyntaxLanguage
+    ) -> NSAttributedString? {
+        guard language != .plainText else { return nil }
+        return PreviewSyntaxHighlighting.highlight(text, language: language, theme: appTheme)
     }
 
     private func formatDisplay() {

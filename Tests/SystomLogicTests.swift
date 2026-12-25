@@ -1,5 +1,8 @@
 import AppKit
 import Foundation
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 /// Lightweight assertion runner (no XCTest dependency) for CI/`scripts/test.sh`.
 @main
@@ -38,12 +41,15 @@ enum SystomLogicTests {
         testFileNodeKindAndAccessibility()
         testVersionCompare()
         testFormatterSyntaxBinding()
+        testFormatterSyntaxKindDecodeCompatibility()
         testPreviewClassification()
         testPreviewFormatting()
         testArchiveDetection()
         testArchiveRoundTrip()
         testMarkdownHTML()
         testSyntaxPaletteAndHighlighting()
+        testSystomSyntaxLanguageDetection()
+        testSystomSyntaxMultiLanguageHighlighting()
         testContentFormatterCommandSubstitution()
         testUndoStackRecordAndClear()
         testNavigationHistory()
@@ -646,21 +652,21 @@ enum SystomLogicTests {
         let theme = ThemeCatalog.light
         let json = PreviewSyntaxHighlighting.highlight(
             #"{"name": true, "count": 3}"#,
-            as: .json,
+            language: .json,
             theme: theme
         )
         expect(json.length > 0, "JSON highlight produces attributes")
 
         let yaml = PreviewSyntaxHighlighting.highlight(
             "enabled: true\n# comment\n",
-            as: .yaml,
+            language: .yaml,
             theme: theme
         )
         expect(yaml.length > 0, "YAML highlight produces attributes")
 
         let xml = PreviewSyntaxHighlighting.highlight(
             #"<root attr="1"/>"#,
-            as: .xml,
+            language: .xml,
             theme: theme
         )
         expect(xml.length > 0, "XML highlight produces attributes")
