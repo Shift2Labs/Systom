@@ -18,8 +18,8 @@ struct FileTableView: NSViewRepresentable {
         ZoomLogic.ListMetrics.at(listZoom)
     }
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
+    func makeCoordinator() -> FileTableViewCoordinator {
+        FileTableViewCoordinator(self)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -45,7 +45,7 @@ struct FileTableView: NSViewRepresentable {
         table.rowHeight = metrics.rowHeight
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         table.target = context.coordinator
-        table.doubleAction = #selector(Coordinator.doubleClick(_:))
+        table.doubleAction = #selector(FileTableViewCoordinator.doubleClick(_:))
         table.style = .inset
         table.usesAutomaticRowHeights = false
         table.intercellSpacing = NSSize(width: 0, height: metrics.intercellHeight)
@@ -154,8 +154,11 @@ struct FileTableView: NSViewRepresentable {
 
         return [name, size, modified]
     }
+}
 
-    final class Coordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
+/// Table data source / delegate kept outside `FileTableView` so the representable
+/// stays under SwiftLint `type_body_length`.
+final class FileTableViewCoordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
         var parent: FileTableView
         var nodes: [FileNode] = []
         weak var tableView: NSTableView?
@@ -943,7 +946,6 @@ struct FileTableView: NSViewRepresentable {
             }
             return cell
         }
-    }
 }
 
 /// NSTableView with context menu + clickable sort headers.

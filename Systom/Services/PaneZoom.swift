@@ -39,17 +39,27 @@ enum ZoomLogic {
     }
 
     /// Snap upward to the next 10% boundary (or +10% when already on a boundary).
+    /// Works in integer percent so `1.1` / `2.0` never miss a step from IEEE rounding.
     static func stepIn(_ value: Double) -> Double {
-        let clamped = clamp(value)
-        let next = (floor(clamped / step + 1e-9) + 1) * step
-        return clamp(next)
+        let units = percentUnits(value)
+        let next = ((units / 10) + 1) * 10
+        return zoom(fromPercentUnits: next)
     }
 
     /// Snap downward to the previous 10% boundary (or −10% when already on a boundary).
     static func stepOut(_ value: Double) -> Double {
-        let clamped = clamp(value)
-        let previous = (ceil(clamped / step - 1e-9) - 1) * step
-        return clamp(previous)
+        let units = percentUnits(value)
+        let previous = units % 10 == 0 ? units - 10 : (units / 10) * 10
+        return zoom(fromPercentUnits: previous)
+    }
+
+    /// Nearest integer percent for the clamped zoom (100 = 100%).
+    static func percentUnits(_ value: Double) -> Int {
+        Int((clamp(value) * 100).rounded())
+    }
+
+    static func zoom(fromPercentUnits units: Int) -> Double {
+        clamp(Double(units) / 100.0)
     }
 
     /// Continuous adjustment for pinch / ⌘-scroll (no snapping).

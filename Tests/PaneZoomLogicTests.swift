@@ -15,18 +15,26 @@ extension SystomLogicTests {
     }
 
     static func testPaneZoomKeyboardStepping() {
-        expect(ZoomLogic.stepIn(1.0) == 1.1, "step in from 100% → 110%")
-        expect(ZoomLogic.stepIn(1.05) == 1.1, "step in from mid-step snaps up to 110%")
-        expect(ZoomLogic.stepIn(1.1) == 1.2, "step in from 110% → 120%")
-        expect(ZoomLogic.stepIn(1.95) == 2.0, "step in near max clamps to 200%")
-        expect(ZoomLogic.stepIn(2.0) == 2.0, "step in at max stays 200%")
-        expect(ZoomLogic.stepIn(0.75) == 0.8, "step in from min → 80%")
+        expect(near(ZoomLogic.stepIn(1.0), 1.1), "step in from 100% → 110%")
+        expect(near(ZoomLogic.stepIn(1.05), 1.1), "step in from mid-step snaps up to 110%")
+        expect(near(ZoomLogic.stepIn(1.1), 1.2), "step in from 110% → 120%")
+        expect(near(ZoomLogic.stepIn(1.95), 2.0), "step in near max clamps to 200%")
+        expect(near(ZoomLogic.stepIn(2.0), 2.0), "step in at max stays 200%")
+        expect(near(ZoomLogic.stepIn(0.75), 0.8), "step in from min → 80%")
 
-        expect(ZoomLogic.stepOut(1.0) == 0.9, "step out from 100% → 90%")
-        expect(ZoomLogic.stepOut(1.05) == 1.0, "step out from mid-step snaps down to 100%")
-        expect(ZoomLogic.stepOut(0.8) == 0.75, "step out from 80% → 70% clamps at 75%")
-        expect(ZoomLogic.stepOut(0.75) == 0.75, "step out at min stays 75%")
-        expect(ZoomLogic.stepOut(2.0) == 1.9, "step out from max → 190%")
+        expect(near(ZoomLogic.stepOut(1.0), 0.9), "step out from 100% → 90%")
+        expect(near(ZoomLogic.stepOut(1.05), 1.0), "step out from mid-step snaps down to 100%")
+        expect(near(ZoomLogic.stepOut(0.8), 0.75), "step out from 80% → 70% clamps at 75%")
+        expect(near(ZoomLogic.stepOut(0.75), 0.75), "step out at min stays 75%")
+        expect(near(ZoomLogic.stepOut(2.0), 1.9), "step out from max → 190%")
+
+        expect(ZoomLogic.percentUnits(1.1) == 110, "1.1 is 110 percent units")
+        expect(ZoomLogic.percentUnits(2.0) == 200, "2.0 is 200 percent units")
+        expect(near(ZoomLogic.zoom(fromPercentUnits: 190), 1.9), "190 units → 1.9")
+    }
+
+    private static func near(_ lhs: Double, _ rhs: Double, epsilon: Double = 1e-9) -> Bool {
+        abs(lhs - rhs) < epsilon
     }
 
     static func testPaneZoomSmoothAndMagnify() {
@@ -138,11 +146,16 @@ extension SystomLogicTests {
             expect(prefs.previewZoom == 1.0, "reset all preview")
 
             prefs.zoomIn(pane: .list)
-            expect(abs(prefs.listZoom - 1.1) < 1e-9, "prefs zoom in list")
+            expect(near(prefs.listZoom, 1.1), "prefs zoom in list")
             expect(prefs.treeZoom == 1.0, "tree unchanged by list zoom")
 
+            prefs.zoomIn(pane: .list)
+            expect(near(prefs.listZoom, 1.2), "prefs zoom in list again → 120%")
+
             prefs.zoomOut(pane: .list)
-            expect(abs(prefs.listZoom - 1.0) < 1e-9, "prefs zoom out list")
+            expect(near(prefs.listZoom, 1.1), "prefs zoom out list → 110%")
+            prefs.zoomOut(pane: .list)
+            expect(near(prefs.listZoom, 1.0), "prefs zoom out list → 100%")
 
             prefs.setZoom(1.37, for: .preview)
             expect(abs(prefs.zoom(for: .preview) - 1.37) < 1e-9, "setZoom preview")
