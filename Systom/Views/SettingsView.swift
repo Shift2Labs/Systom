@@ -97,7 +97,7 @@ private struct SettingsGeneralTab: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                Text("System follows macOS Light/Dark. Light and Dark lock Systom to that look.")
+                Text("System follows macOS Light/Dark. Light and Dark lock Systom.IO to that look.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -191,7 +191,7 @@ private struct SettingsOpenWithTab: View {
                 .foregroundStyle(.secondary)
 
                 Text(
-                    "VS Code harness: the first time you open a Systom-generated workspace, "
+                    "VS Code harness: the first time you open a Systom.IO-generated workspace, "
                         + "trust the folder under Application Support/Systom/workspaces and "
                         + "enable task.allowAutomaticTasks so the folderOpen Claude Code task runs."
                 )
@@ -284,7 +284,7 @@ private struct SettingsPreviewTab: View {
                 Text("Formatters")
             } footer: {
                 Text(
-                    "Built-ins ship with Systom. Command formatters read file contents on stdin "
+                    "Built-ins ship with Systom.IO. Command formatters read file contents on stdin "
                         + "and must print the formatted result on stdout. Use {path} for the file path. "
                         + "Match patterns (one regex per line) associate the formatter with file types."
                 )
