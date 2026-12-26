@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a Release Systom.app and package it into a drag-to-Applications DMG.
+# Build a Release Systom.IO.app and package it into a drag-to-Applications DMG.
 #
 # Signing / notarization env:
 #   DEVELOPER_ID_APPLICATION   — "Developer ID Application: Name (TEAMID)"
@@ -23,8 +23,8 @@ DERIVED="${ROOT}/build/DerivedData"
 SWIFTC_OUT="${ROOT}/build/swiftc-app"
 STAGING="${ROOT}/build/dmg-staging"
 DIST="${ROOT}/dist"
-APP_NAME="Systom.app"
-VERSION="${MARKETING_VERSION:-1.5.3}"
+APP_NAME="Systom.IO.app"
+VERSION="${MARKETING_VERSION:-1.5.4}"
 BUNDLE_ID="com.systom.app"
 ENTITLEMENTS="${ROOT}/Systom/Systom.entitlements"
 APP_PATH=""
@@ -84,7 +84,7 @@ build_with_swiftc() {
     -framework QuickLookUI \
     -framework Quartz \
     -framework AppKit \
-    -o "${macos_dir}/Systom" \
+    -o "${macos_dir}/Systom.IO" \
     "${SYSTOM_SYNTAX_SOURCES[@]}" \
     "${ROOT}/Systom/SystomApp.swift" \
     "${ROOT}"/Systom/Models/*.swift \
@@ -99,7 +99,7 @@ build_with_swiftc() {
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Systom</string>
+	<string>Systom.IO</string>
 	<key>CFBundleIdentifier</key>
 	<string>${BUNDLE_ID}</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -109,13 +109,13 @@ build_with_swiftc() {
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleName</key>
-	<string>Systom</string>
+	<string>Systom.IO</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>${VERSION}</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>5</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -216,7 +216,7 @@ fi
 if /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP_PATH}/Contents/Info.plist" >/tmp/systom-ver.txt 2>/dev/null; then
   VERSION="$(cat /tmp/systom-ver.txt)"
 fi
-DMG_NAME="Systom-${VERSION}.dmg"
+DMG_NAME="Systom.IO-${VERSION}.dmg"
 DMG_PATH="${DIST}/${DMG_NAME}"
 
 if [[ -n "${DEVELOPER_ID_APPLICATION:-}" ]]; then
@@ -243,7 +243,7 @@ ln -sf /Applications "$STAGING/Applications"
 echo "==> Creating ${DMG_PATH}"
 rm -f "$DMG_PATH"
 hdiutil create \
-  -volname "Systom" \
+  -volname "Systom.IO" \
   -srcfolder "$STAGING" \
   -ov \
   -format UDZO \

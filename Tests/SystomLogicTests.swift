@@ -73,6 +73,13 @@ enum SystomLogicTests {
         testLocationsResolvedPathDedup()
         testLocationsLegacyHintNonEmptyDirectory()
         testLocationsCloudStorageNameMatchesProvider()
+        testPaneZoomClampAndDefaults()
+        testPaneZoomKeyboardStepping()
+        testPaneZoomSmoothAndMagnify()
+        testPaneZoomPercentageFormatting()
+        testPaneZoomPersistence()
+        testPaneZoomMetricsScale()
+        testAppPreferencesZoomAPI()
         if failures == 0 {
             print("All tests passed.")
         } else {

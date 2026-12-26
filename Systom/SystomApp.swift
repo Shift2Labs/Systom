@@ -24,7 +24,7 @@ struct SystomApp: App {
                 NSApp.keyWindow?.tabbingMode = .preferred
             }
             .alert(
-                updates.availableUpdate.map { "Systom \($0.version) is available" } ?? "Update available",
+                updates.availableUpdate.map { "Systom.IO \($0.version) is available" } ?? "Update available",
                 isPresented: $updates.showUpdateAlert
             ) {
                 Button("Download") { updates.openDownload() }
@@ -36,7 +36,7 @@ struct SystomApp: App {
             .alert("You’re up to date", isPresented: $updates.showUpToDateAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Systom \(updates.currentVersion) is the latest release.")
+                Text("Systom.IO \(updates.currentVersion) is the latest release.")
             }
         }
         .windowStyle(.automatic)
@@ -155,6 +155,31 @@ struct SystomApp: App {
 
                 Divider()
 
+                // Zoom the active pane (Tree / List / Preview). Mutate preferences
+                // directly so multi-window tabs don't each apply the step once.
+                // "+" also matches ⌘= on US keyboards (same physical key).
+                Button("Zoom In") {
+                    ZoomActions.zoomIn()
+                }
+                .keyboardShortcut("+", modifiers: .command)
+
+                Button("Zoom Out") {
+                    ZoomActions.zoomOut()
+                }
+                .keyboardShortcut("-", modifiers: .command)
+
+                Button("Actual Size") {
+                    ZoomActions.resetCurrent()
+                }
+                .keyboardShortcut("0", modifiers: .command)
+
+                Button("Reset All Zoom") {
+                    ZoomActions.resetAll()
+                }
+                .keyboardShortcut("0", modifiers: [.command, .option])
+
+                Divider()
+
                 Picker("Appearance", selection: $preferences.appearanceMode) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.title).tag(mode)
@@ -175,10 +200,10 @@ struct SystomApp: App {
 
     private var updateAlertMessage: String {
         guard let release = updates.availableUpdate else {
-            return "A newer Systom release is available."
+            return "A newer Systom.IO release is available."
         }
         let current = updates.currentVersion
-        var message = "You have \(current). Download the DMG and drag Systom into Applications to update."
+        var message = "You have \(current). Download the DMG and drag Systom.IO into Applications to update."
         if let notes = release.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             let trimmed = notes.count > 280 ? String(notes.prefix(280)) + "…" : notes
             message += "\n\n" + trimmed

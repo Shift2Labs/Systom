@@ -72,6 +72,8 @@
 		602EA3316D054915BCF510FB /* OpenWithCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD66EAA46FDB45DBB0DFBE2E /* OpenWithCoordinator.swift */; };
 		E07F3A2EC601414DB308BCDE /* SelectionPillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3E926D937645FF82C1CBC9 /* SelectionPillView.swift */; };
 		EBE1A502D2674F0F972A19B1 /* OpenWithHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C134B65558DE49F8A2A8D349 /* OpenWithHistoryView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* PaneZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* PaneZoom.swift */; };
+		C3D4E5F60718293A4B5C6D7E /* ZoomController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* ZoomController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -106,12 +108,14 @@
 		372B198161E646F19F9FC7FF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		3A36828029124F11A9B70A4B /* PreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPanel.swift; sourceTree = "<group>"; };
 		160DEE48E67649EEBFF27926 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* PaneZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneZoom.swift; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* ZoomController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomController.swift; sourceTree = "<group>"; };
 		C7DF71DEB64A493A8DD68451 /* EditCommandBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditCommandBridge.swift; sourceTree = "<group>"; };
 		2568E84FE388435B833551AD /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AppIcon.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		E7CFC73693FF46AAA7547419 /* NewFileSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFileSheet.swift; sourceTree = "<group>"; };
 		486F3A5CE2B248B0B8E9F4A5 /* ClipboardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardStore.swift; sourceTree = "<group>"; };
 		A1F7E2C94B8D4E6A9C0B1D2E /* FileTableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTableView.swift; sourceTree = "<group>"; };
-		C3950430046F40239BAAB620 /* Systom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Systom.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3950430046F40239BAAB620 /* Systom.IO.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Systom.IO.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		372D02D7D52B47279F41D502 /* SystomApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystomApp.swift; sourceTree = "<group>"; };
 		EC6BCA91231A4A68B37DCF84 /* FileNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNode.swift; sourceTree = "<group>"; };
 		05777C0628AB498C876F58FF /* Launcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launcher.swift; sourceTree = "<group>"; };
@@ -167,7 +171,7 @@
 		B2EDA62F471542CCA6420EC2 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C3950430046F40239BAAB620 /* Systom.app */,
+				C3950430046F40239BAAB620 /* Systom.IO.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -228,6 +232,8 @@
 				12A8FAB9D6C7468A9FD46137 /* PreviewFileRule.swift */,
 				1D66210EF12F4D58B1491392 /* PreviewSyntaxHighlighting.swift */,
 				160DEE48E67649EEBFF27926 /* AppPreferences.swift */,
+				B2C3D4E5F60718293A4B5C6D /* PaneZoom.swift */,
+				D4E5F60718293A4B5C6D7E8F /* ZoomController.swift */,
 				C7DF71DEB64A493A8DD68451 /* EditCommandBridge.swift */,
 				A7C8D9E0F1A24B3C5D6E7F80 /* UpdateChecker.swift */,
 				486F3A5CE2B248B0B8E9F4A5 /* ClipboardStore.swift */,
@@ -288,8 +294,8 @@
 			packageProductDependencies = (
 				B92E4D3F0E5C6B718293A4C5 /* SystomSyntax */,
 			);
-			productName = Systom;
-			productReference = C3950430046F40239BAAB620 /* Systom.app */;
+			productName = "Systom.IO";
+			productReference = C3950430046F40239BAAB620 /* Systom.IO.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -390,6 +396,8 @@
 				DA014BCA8F944FE9B7FB1CDA /* SettingsView.swift in Sources */,
 				D197B46CD8B74705AE7A0E72 /* PreviewPanel.swift in Sources */,
 				8C9A5D69C7044362BE6C20E6 /* AppPreferences.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* PaneZoom.swift in Sources */,
+				C3D4E5F60718293A4B5C6D7E /* ZoomController.swift in Sources */,
 				4DAA44B65E5D4AA8B5C879D7 /* EditCommandBridge.swift in Sources */,
 				B8D9E0F1A23B4C5D6E7F8091 /* UpdateChecker.swift in Sources */,
 				00DC6EB8470D4226ABC47CDE /* NewFileSheet.swift in Sources */,
@@ -458,7 +466,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Systom/Info.plist;
@@ -467,9 +475,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.3;
+				MARKETING_VERSION = 1.5.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.systom.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "Systom.IO";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -483,7 +491,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Systom/Info.plist;
@@ -492,9 +500,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.3;
+				MARKETING_VERSION = 1.5.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.systom.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "Systom.IO";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};

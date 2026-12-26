@@ -202,23 +202,32 @@ struct PreviewPanel: View {
                 description: Text(errorText)
             )
         } else if let url, mediaKind == .image {
-            PreviewImageView(url: url)
+            PreviewImageView(url: url, zoom: preferences.previewZoom)
+                .background(ZoomPaneMarker(pane: .preview, isNativeMediaPreview: true))
         } else if let url, mediaKind == .pdf {
-            PreviewPDFView(url: url)
+            PreviewPDFView(url: url, zoom: preferences.previewZoom)
+                .background(ZoomPaneMarker(pane: .preview, isNativeMediaPreview: true))
         } else if let rawContent {
             if isMarkdown && showRenderedMarkdown && !isDirty {
-                MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
+                MarkdownWebView(
+                    markdown: rawContent,
+                    title: title,
+                    theme: appTheme,
+                    zoom: preferences.previewZoom
+                )
             } else {
                 let plain = displayContent ?? rawContent
                 let language = resolvedSyntaxLanguage(for: plain)
+                let fontSize = ZoomLogic.PreviewTextMetrics.at(preferences.previewZoom).monoSize
                 PreviewTextView(
                     text: plain,
                     isMonospaced: true,
-                    attributed: highlightedContent(for: plain, language: language),
-                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(language.rawValue)-\(isDirty)-\(canEditText)",
+                    attributed: highlightedContent(for: plain, language: language, fontSize: fontSize),
+                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(language.rawValue)-\(isDirty)-\(canEditText)-\(preferences.previewZoom)",
                     isEditable: canEditText,
                     syntaxLanguage: language == .plainText ? nil : language,
                     syntaxTheme: appTheme,
+                    zoom: preferences.previewZoom,
                     onTextChange: { newText in
                         displayContent = newText
                     }
@@ -248,10 +257,16 @@ struct PreviewPanel: View {
 
     private func highlightedContent(
         for text: String,
-        language: SyntaxLanguage
+        language: SyntaxLanguage,
+        fontSize: CGFloat
     ) -> NSAttributedString? {
         guard language != .plainText else { return nil }
-        return PreviewSyntaxHighlighting.highlight(text, language: language, theme: appTheme)
+        return PreviewSyntaxHighlighting.highlight(
+            text,
+            language: language,
+            theme: appTheme,
+            fontSize: fontSize
+        )
     }
 
     private func formatDisplay() {

@@ -27,6 +27,8 @@ swiftc \
   Tests/HarnessLogicTests.swift \
   Tests/LocationsDiscoveryLogicTests.swift \
   Tests/SystomSyntaxLogicTests.swift \
+  Tests/PaneZoomLogicTests.swift \
+  Systom/Services/PaneZoom.swift \
   Systom/Services/LocationsDiscoveryLogic.swift \
   Systom/Models/FileNode.swift \
   Systom/Models/ContentFormatter.swift \

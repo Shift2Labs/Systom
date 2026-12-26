@@ -1,73 +1,16 @@
 name: CI
-
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-permissions:
-  contents: read
-  pull-requests: read
-
 jobs:
-  check:
-    name: check
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Select Xcode
-        run: |
-          echo "Available Xcodes:"
-          ls /Applications | grep -i Xcode || true
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-          xcodebuild -version
-          swift --version
-
-      - name: Typecheck, workflow pins, and logic tests
-        run: ./scripts/check.sh
-
-  lint:
-    name: lint
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Install SwiftLint
-        run: brew install swiftlint
-
-      - name: SwiftLint
-        run: swiftlint lint --strict --reporter github-actions-logging
-
-  security:
-    name: security
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Gitleaks (pull request)
-        if: github.event_name == 'pull_request'
-        run: |
-          docker run --rm -v "$PWD:/repo" \
-            ghcr.io/gitleaks/gitleaks:v8.30.1 \
-            detect --source=/repo --config=/repo/.gitleaks.toml \
-            --redact --verbose --exit-code 1 \
-            --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.sha }}"
-
-      - name: Gitleaks (full history)
-        if: github.event_name != 'pull_request'
-        run: |
-          docker run --rm -v "$PWD:/repo" \
-            ghcr.io/gitleaks/gitleaks:v8.30.1 \
-            detect --source=/repo --config=/repo/.gitleaks.toml \
-            --redact --verbose --exit-code 1
+  ci:
+    uses: Shift2Labs/.github/.github/workflows/swift-app-ci.yml@main
+    with:
+      app_name: Systom.IO
+      license_id: LicenseRef-Proprietary
+    permissions:
+      contents: read
+      pull-requests: read

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct FileIconView: View {
     var nodes: [FileNode]
     @Binding var selection: Set<URL>
+    var listZoom: Double = ZoomLogic.default
     var onActivate: (URL) -> Void
     var onMoveRequest: ([URL], URL) -> Void
     var contextActions: FileContextActions
@@ -16,16 +17,28 @@ struct FileIconView: View {
     @State private var pendingRenameWorkItem: DispatchWorkItem?
     @FocusState private var renameFieldFocused: Bool
 
-    private let columns = [GridItem(.adaptive(minimum: 88, maximum: 120), spacing: 12, alignment: .top)]
+    private var metrics: ZoomLogic.IconMetrics {
+        ZoomLogic.IconMetrics.at(listZoom)
+    }
+
+    private var columns: [GridItem] {
+        [
+            GridItem(
+                .adaptive(minimum: metrics.columnMin, maximum: metrics.columnMax),
+                spacing: metrics.gridSpacing,
+                alignment: .top
+            ),
+        ]
+    }
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: metrics.gridSpacing) {
                 ForEach(nodes) { node in
                     iconCell(node)
                 }
             }
-            .padding(12)
+            .padding(metrics.gridSpacing)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .background(Color(nsColor: .controlBackgroundColor))
@@ -55,17 +68,18 @@ struct FileIconView: View {
         let isCut = contextActions.cutURLs.contains(node.url)
         let isRenaming = renamingURL == node.url
 
-        return VStack(spacing: 6) {
+        let metrics = self.metrics
+        return VStack(spacing: metrics.stackSpacing) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: symbolName(for: node))
-                    .font(.system(size: 36))
+                    .font(.system(size: metrics.symbolSize))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isCut ? .tertiary : .secondary)
-                    .frame(width: 64, height: 52)
+                    .frame(width: metrics.symbolFrameWidth, height: metrics.symbolFrameHeight)
 
                 if let badge = node.cloudDownloadState.badgeSystemImage {
                     Image(systemName: badge)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: metrics.badgeSize, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .padding(2)
                 }
@@ -73,27 +87,27 @@ struct FileIconView: View {
 
             if isRenaming {
                 TextField("", text: $renameText)
-                    .font(.system(size: 11))
+                    .font(.system(size: metrics.labelSize))
                     .multilineTextAlignment(.center)
                     .textFieldStyle(.roundedBorder)
                     .focused($renameFieldFocused)
-                    .frame(maxWidth: 88)
+                    .frame(maxWidth: metrics.labelMaxWidth)
                     .onSubmit { commitRename(save: true) }
                     .onExitCommand { commitRename(save: false) }
             } else {
                 Text(node.name)
-                    .font(.system(size: 11))
+                    .font(.system(size: metrics.labelSize))
                     .foregroundStyle(
                         isCut ? Color.secondary.opacity(0.55)
                             : (node.isHidden ? Color.secondary : Color.primary)
                     )
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 88)
+                    .frame(maxWidth: metrics.labelMaxWidth)
             }
         }
-        .padding(6)
-        .frame(width: 96, height: 100)
+        .padding(metrics.cellPadding)
+        .frame(width: metrics.cellWidth, height: metrics.cellHeight)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(isSelected ? Color.accentColor.opacity(0.22) : Color.clear)

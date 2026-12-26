@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "4CF04B5276874972A5D42666"
-               BuildableName = "Systom.app"
+               BuildableName = "Systom.IO.app"
                BlueprintName = "Systom"
                ReferencedContainer = "container:Systom.xcodeproj">
             </BuildableReference>
@@ -44,7 +44,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "4CF04B5276874972A5D42666"
-            BuildableName = "Systom.app"
+            BuildableName = "Systom.IO.app"
             BlueprintName = "Systom"
             ReferencedContainer = "container:Systom.xcodeproj">
          </BuildableReference>
@@ -61,7 +61,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "4CF04B5276874972A5D42666"
-            BuildableName = "Systom.app"
+            BuildableName = "Systom.IO.app"
             BlueprintName = "Systom"
             ReferencedContainer = "container:Systom.xcodeproj">
          </BuildableReference>

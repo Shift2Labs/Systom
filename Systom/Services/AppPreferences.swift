@@ -87,6 +87,21 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(openWithHistoryMaxUnpinned, forKey: Keys.historyMaxUnpinned) }
     }
 
+    /// Sidebar + directory tree font/icon scale (0.75…2.0).
+    @Published var treeZoom: Double {
+        didSet { ZoomLogic.save(treeZoom, to: defaults, pane: .tree) }
+    }
+
+    /// File list + icon grid scale (0.75…2.0).
+    @Published var listZoom: Double {
+        didSet { ZoomLogic.save(listZoom, to: defaults, pane: .list) }
+    }
+
+    /// Preview text / Markdown / media scale (0.75…2.0).
+    @Published var previewZoom: Double {
+        didSet { ZoomLogic.save(previewZoom, to: defaults, pane: .preview) }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -143,9 +158,55 @@ final class AppPreferences: ObservableObject {
             defaults.object(forKey: Keys.historyRetentionDays) as? Int ?? 30
         openWithHistoryMaxUnpinned =
             defaults.object(forKey: Keys.historyMaxUnpinned) as? Int ?? 40
+        treeZoom = ZoomLogic.load(from: defaults, pane: .tree)
+        listZoom = ZoomLogic.load(from: defaults, pane: .list)
+        previewZoom = ZoomLogic.load(from: defaults, pane: .preview)
         previewFileRules = Self.loadPreviewFileRules(from: defaults)
         syntaxPaletteOverrides = Self.loadSyntaxPaletteOverrides(from: defaults)
         AppearanceApplier.apply(appearanceMode)
+    }
+
+    func zoom(for pane: ZoomPane) -> Double {
+        switch pane {
+        case .tree: return treeZoom
+        case .list: return listZoom
+        case .preview: return previewZoom
+        }
+    }
+
+    func setZoom(_ value: Double, for pane: ZoomPane) {
+        let clamped = ZoomLogic.clamp(value)
+        switch pane {
+        case .tree: treeZoom = clamped
+        case .list: listZoom = clamped
+        case .preview: previewZoom = clamped
+        }
+    }
+
+    func zoomIn(pane: ZoomPane) {
+        setZoom(ZoomLogic.stepIn(zoom(for: pane)), for: pane)
+    }
+
+    func zoomOut(pane: ZoomPane) {
+        setZoom(ZoomLogic.stepOut(zoom(for: pane)), for: pane)
+    }
+
+    func resetZoom(pane: ZoomPane) {
+        setZoom(ZoomLogic.default, for: pane)
+    }
+
+    func resetAllZoom() {
+        treeZoom = ZoomLogic.default
+        listZoom = ZoomLogic.default
+        previewZoom = ZoomLogic.default
+    }
+
+    func adjustZoom(pane: ZoomPane, by delta: Double) {
+        setZoom(ZoomLogic.adjustSmooth(zoom(for: pane), by: delta), for: pane)
+    }
+
+    func applyMagnification(pane: ZoomPane, magnification: Double) {
+        setZoom(ZoomLogic.applyMagnification(zoom(for: pane), magnification: magnification), for: pane)
     }
 
     func syntaxPalette(forThemeID id: String, default defaultPalette: SyntaxPalette) -> SyntaxPalette {
