@@ -44,7 +44,7 @@ enum AccessError {
     static func message(for error: Error) -> String {
         switch kind(for: error) {
         case .permission:
-            return "macOS blocked Systom from reading this folder. Grant Full Disk Access in System Settings → Privacy & Security, then try again."
+            return "macOS blocked Systom.IO from reading this folder. Grant Full Disk Access in System Settings → Privacy & Security, then try again."
         case .notFound:
             return "This folder no longer exists or isn’t reachable."
         case .other:

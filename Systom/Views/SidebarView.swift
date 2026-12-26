@@ -118,7 +118,7 @@ struct SidebarView: View {
             Button("Remove from Favorites", role: .destructive) {
                 favoritesStore.remove(id: item.id)
             }
-            Button("Reveal in Systom") {
+            Button("Reveal in Systom.IO") {
                 navigation.navigate(to: item.url)
             }
         }

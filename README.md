@@ -11,10 +11,10 @@ A simple, developer-oriented Finder alternative for macOS. Fast directory browsi
 
 ## Install (run the app)
 
-You do **not** need Xcode to use Systom.
+You do **not** need Xcode to use Systom.IO.
 
 1. Download the latest **DMG** from [Releases](https://github.com/Shift2Labs/Systom.IO/releases)
-2. Open the DMG and drag **Systom** into **Applications**
+2. Open the DMG and drag **Systom.IO** into **Applications**
 3. Launch from Applications (or Spotlight)
 
 **Requirements:** macOS 14 or later.
@@ -25,7 +25,7 @@ You do **not** need Xcode to use Systom.
 
 To open an ad-hoc build anyway:
 
-1. Right-click (or Control-click) **Systom.app**
+1. Right-click (or Control-click) **Systom.IO.app**
 2. Choose **Open**
 3. Confirm **Open** in the dialog
 
@@ -33,7 +33,7 @@ After that, normal double-clicks work.
 
 ### Full Disk Access
 
-Some protected folders (Mail, Messages, other users’ homes, certain TCC paths) require **System Settings → Privacy & Security → Full Disk Access**. Add **Systom**, toggle it on, then relaunch. Systom shows a direct link to that pane when a folder read is denied.
+Some protected folders (Mail, Messages, other users’ homes, certain TCC paths) require **System Settings → Privacy & Security → Full Disk Access**. Add **Systom.IO**, toggle it on, then relaunch. Systom.IO shows a direct link to that pane when a folder read is denied.
 
 ## Build from source
 
@@ -44,7 +44,7 @@ For contributing or packaging your own builds:
 
 ```bash
 ./scripts/check.sh          # typecheck + workflow pin guard
-./scripts/build.sh Debug    # build Systom.app (xcodebuild, swiftc fallback)
+./scripts/build.sh Debug    # build Systom.IO.app (xcodebuild, swiftc fallback)
 open "$(cat build/last-app-path.txt)"
 
 ./scripts/package-dmg.sh    # Release DMG → dist/
@@ -52,9 +52,9 @@ open "$(cat build/last-app-path.txt)"
 
 Or open `Systom.xcodeproj` and run the **Systom** scheme (⌘R).
 
-App Sandbox is **disabled** so Systom can browse the filesystem like a real Finder substitute.
+App Sandbox is **disabled** so Systom.IO can browse the filesystem like a real Finder substitute.
 
-> Systom is a native Swift app (no `package.json`). `scripts/check.sh` is the local/CI audit gate — not `npm audit`.
+> Systom.IO is a native Swift app (no `package.json`). `scripts/check.sh` is the local/CI audit gate — not `npm audit`.
 
 ## Features
 
@@ -106,16 +106,16 @@ App Sandbox is **disabled** so Systom can browse the filesystem like a real Find
 
 ### Updates
 
-Systom checks [GitHub Releases](https://github.com/Shift2Labs/Systom.IO/releases) for a newer version on launch and periodically while running. Choose **Systom → Check for Updates…** anytime. Today the updater opens the release DMG for a manual drag-to-Applications install (silent in-place replace wants Developer ID + notarization — [#5](https://github.com/Shift2Labs/Systom/issues/5)).
+Systom.IO checks [GitHub Releases](https://github.com/Shift2Labs/Systom.IO/releases) for a newer version on launch and periodically while running. Choose **Systom.IO → Check for Updates…** anytime. Today the updater opens the release DMG for a manual drag-to-Applications install (silent in-place replace wants Developer ID + notarization — [#5](https://github.com/Shift2Labs/Systom/issues/5)).
 
 ## Package a DMG
 
 ```bash
 ./scripts/package-dmg.sh
-# → dist/Systom-1.5.3.dmg
+# → dist/Systom.IO-1.5.4.dmg
 ```
 
-The script prefers `xcodebuild` Release, and falls back to `swiftc` if the Xcode CLI plugins are unavailable. The DMG contains `Systom.app` and an **Applications** symlink (drag to install).
+The script prefers `xcodebuild` Release, and falls back to `swiftc` if the Xcode CLI plugins are unavailable. The DMG contains `Systom.IO.app` and an **Applications** symlink (drag to install).
 
 For Developer ID distribution (when you have a certificate):
 
@@ -144,7 +144,7 @@ Workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
 | Trigger | Behavior |
 | --- | --- |
 | Push / PR to `main` | Build DMG (Developer ID when secrets present, else ad-hoc), upload artifact |
-| Tag `v*` (e.g. `v1.5.3`) | Attach DMG to a GitHub Release (sign + notarize only when Apple secrets are set) |
+| Tag `v*` (e.g. `v1.5.4`) | Attach DMG to a GitHub Release (sign + notarize only when Apple secrets are set) |
 | Manual | **Actions → Package DMG → Run workflow** |
 
 ### Optional secrets (for signed / notarized releases)
