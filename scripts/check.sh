@@ -11,6 +11,11 @@ test -f Systom/SystomApp.swift
 test -f Systom.xcodeproj/project.pbxproj
 test -x scripts/package-dmg.sh
 test -x scripts/build.sh
+test -x scripts/resolve-systomsyntax.sh
+
+echo "==> Resolve SystomSyntax (v1.0.0) for swiftc"
+# shellcheck source=resolve-systomsyntax.sh
+source "${ROOT}/scripts/resolve-systomsyntax.sh"
 
 echo "==> Swift syntax / typecheck compile"
 SDK="$(xcrun --show-sdk-path)"
@@ -26,6 +31,7 @@ swiftc -parse-as-library \
   -framework QuickLookUI \
   -framework Quartz \
   -framework AppKit \
+  "${SYSTOM_SYNTAX_SOURCES[@]}" \
   Systom/SystomApp.swift \
   Systom/Models/*.swift \
   Systom/Services/*.swift \

@@ -8,3 +8,13 @@ updates:
     labels:
       - dependencies
       - github-actions
+
+  # Tracks SystomSyntax via the Xcode workspace Package.resolved pin.
+  - package-ecosystem: swift
+    directory: /Systom.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - swift

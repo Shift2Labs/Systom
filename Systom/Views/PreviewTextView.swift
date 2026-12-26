@@ -1,5 +1,8 @@
 import AppKit
 import SwiftUI
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 /// Selectable text preview backed by NSTextView so ⌘C works.
 /// Optionally editable for save-back-to-disk workflows.
@@ -12,7 +15,7 @@ struct PreviewTextView: NSViewRepresentable {
     var revision: String = ""
     var isEditable: Bool = false
     /// When set with `syntaxTheme`, live-edits recolor in place without wiping undo.
-    var syntaxKind: PreviewFormatKind? = nil
+    var syntaxLanguage: SyntaxLanguage? = nil
     var syntaxTheme: AppTheme? = nil
     /// Preview pane zoom scale (fonts = base × zoom).
     var zoom: Double = ZoomLogic.default
@@ -98,10 +101,10 @@ struct PreviewTextView: NSViewRepresentable {
     private func applyZoomInPlace(to textView: NSTextView, coordinator: Coordinator) {
         guard let storage = textView.textStorage else { return }
         let visibleRect = textView.visibleRect
-        if let kind = syntaxKind, let theme = syntaxTheme {
+        if let language = syntaxLanguage, let theme = syntaxTheme {
             PreviewSyntaxHighlighting.recolor(
                 storage,
-                as: kind,
+                language: language,
                 theme: theme,
                 fontSize: textMetrics.monoSize
             )
@@ -126,11 +129,11 @@ struct PreviewTextView: NSViewRepresentable {
     }
 
     private var usesSyntaxHighlighting: Bool {
-        attributed != nil || syntaxKind != nil
+        attributed != nil || syntaxLanguage != nil
     }
 
     private func syncHighlightConfig(to coordinator: Coordinator) {
-        coordinator.syntaxKind = syntaxKind
+        coordinator.syntaxLanguage = syntaxLanguage
         coordinator.syntaxTheme = syntaxTheme
         coordinator.fontSize = textMetrics.monoSize
     }
@@ -196,7 +199,7 @@ struct PreviewTextView: NSViewRepresentable {
         var lastRevision: String?
         var lastZoom: Double?
         var onTextChange: ((String) -> Void)?
-        var syntaxKind: PreviewFormatKind?
+        var syntaxLanguage: SyntaxLanguage?
         var syntaxTheme: AppTheme?
         var fontSize: CGFloat = 12
 
@@ -206,10 +209,15 @@ struct PreviewTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView else { return }
-            if let kind = syntaxKind,
+            if let language = syntaxLanguage,
                let theme = syntaxTheme,
                let storage = textView.textStorage {
-                PreviewSyntaxHighlighting.recolor(storage, as: kind, theme: theme, fontSize: fontSize)
+                PreviewSyntaxHighlighting.recolor(
+                    storage,
+                    language: language,
+                    theme: theme,
+                    fontSize: fontSize
+                )
             }
             onTextChange?(textView.string)
         }

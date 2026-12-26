@@ -5,6 +5,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Resolve SystomSyntax for the swiftc fallback path (xcodebuild uses SPM).
+# shellcheck source=resolve-systomsyntax.sh
+source "${ROOT}/scripts/resolve-systomsyntax.sh"
+
 CONFIG="${1:-Debug}"
 DERIVED="${ROOT}/build/DerivedData"
 SWIFTC_OUT="${ROOT}/build/swiftc-app"
@@ -51,6 +55,7 @@ build_swiftc() {
     -framework Quartz \
     -framework AppKit \
     -o "${macos_dir}/Systom.IO" \
+    "${SYSTOM_SYNTAX_SOURCES[@]}" \
     "${ROOT}/Systom/SystomApp.swift" \
     "${ROOT}"/Systom/Models/*.swift \
     "${ROOT}"/Systom/Services/*.swift \

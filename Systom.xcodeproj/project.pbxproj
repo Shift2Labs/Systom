@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0A3F5E41F6D7C8293A4B5D6 /* SystomSyntax in Frameworks */ = {isa = PBXBuildFile; productRef = B92E4D3F0E5C6B718293A4C5 /* SystomSyntax */; };
 		D0F1A2B3C45D6E7F8091A2B3 /* FileIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E0F1A2B34C5D6E7F8091A2 /* FileIconView.swift */; };
 		E1F2A3B4C5D6E7F8091A2B3C /* FileContextActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A3B4C5D6E7F8091A2B3C4 /* FileContextActions.swift */; };
 		A3B4C5D6E7F8091A2B3C4D5 /* FileContextPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C5D6E7F8091A2B3C4D5E6 /* FileContextPolicy.swift */; };
@@ -152,6 +153,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0A3F5E41F6D7C8293A4B5D6 /* SystomSyntax in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -289,6 +291,9 @@
 			dependencies = (
 			);
 			name = Systom;
+			packageProductDependencies = (
+				B92E4D3F0E5C6B718293A4C5 /* SystomSyntax */,
+			);
 			productName = "Systom.IO";
 			productReference = C3950430046F40239BAAB620 /* Systom.IO.app */;
 			productType = "com.apple.product-type.application";
@@ -317,6 +322,9 @@
 				Base,
 			);
 			mainGroup = B061331C510B4C79BBE4928E;
+			packageReferences = (
+				A81F3C2E9D4B5A60718293B4 /* XCRemoteSwiftPackageReference "SystomSyntax" */,
+			);
 			productRefGroup = B2EDA62F471542CCA6420EC2 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -522,6 +530,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A81F3C2E9D4B5A60718293B4 /* XCRemoteSwiftPackageReference "SystomSyntax" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Shift2Labs/SystomSyntax.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B92E4D3F0E5C6B718293A4C5 /* SystomSyntax */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A81F3C2E9D4B5A60718293B4 /* XCRemoteSwiftPackageReference "SystomSyntax" */;
+			productName = SystomSyntax;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 0C3D5548A8184D04AF5819E1 /* Project object */;
 }

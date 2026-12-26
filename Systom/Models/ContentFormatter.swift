@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(SystomSyntax)
+import SystomSyntax
+#endif
 
 /// How a formatter produces pretty-printed text.
 enum FormatterKind: String, CaseIterable, Identifiable, Codable {
@@ -34,8 +37,10 @@ struct ContentFormatter: Identifiable, Codable, Equatable, Hashable, Sendable {
     var kind: FormatterKind
     /// Used when `kind == .command`. `{path}` / `{file}` substituted with the file path.
     var command: String
-    /// Optional syntax coloring applied in preview for this formatter.
-    var syntax: PreviewFormatKind?
+    /// Optional syntax coloring for this formatter.
+    /// `nil` means Auto (detect from file name / content). Persisted raw values for
+    /// `json` / `xml` / `yaml` stay backwards-compatible with older formatters.json.
+    var syntax: SyntaxLanguage?
     /// Regexes matched against file name or full path. Associate this formatter to file types.
     var matchPatterns: [String]
     /// Built-in formatters are always present and cannot be deleted.
@@ -46,7 +51,7 @@ struct ContentFormatter: Identifiable, Codable, Equatable, Hashable, Sendable {
         name: String,
         kind: FormatterKind,
         command: String = "",
-        syntax: PreviewFormatKind? = nil,
+        syntax: SyntaxLanguage? = nil,
         matchPatterns: [String] = [],
         isBuiltin: Bool = false
     ) {

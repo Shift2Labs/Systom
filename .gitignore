@@ -2,6 +2,7 @@
 build/
 dist/
 DerivedData/
+.deps/
 *.xcuserstate
 xcuserdata/
 *.moved-aside

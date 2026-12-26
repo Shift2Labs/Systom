@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "systomsyntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Shift2Labs/SystomSyntax.git",
+      "state" : {
+        "revision" : "769d298bedc1cdcf4d889f895581bebac04e43ea",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 2
+}
