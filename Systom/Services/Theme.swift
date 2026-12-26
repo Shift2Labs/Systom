@@ -219,7 +219,8 @@ extension View {
 @MainActor
 enum AppearanceApplier {
     static func apply(_ mode: AppearanceMode) {
-        NSApp.appearance = mode.nsAppearance
+        // `NSApp` is nil in command-line test processes; creating the shared app is safe.
+        NSApplication.shared.appearance = mode.nsAppearance
     }
 }
 

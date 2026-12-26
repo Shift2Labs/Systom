@@ -7,6 +7,7 @@ struct MarkdownWebView: NSViewRepresentable {
     var markdown: String
     var title: String
     var theme: AppTheme
+    var zoom: Double = ZoomLogic.default
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -19,6 +20,7 @@ struct MarkdownWebView: NSViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
         webView.navigationDelegate = context.coordinator
+        webView.pageZoom = CGFloat(ZoomLogic.clamp(zoom))
         #if DEBUG
         if #available(macOS 13.3, *) {
             webView.isInspectable = true
@@ -31,6 +33,11 @@ struct MarkdownWebView: NSViewRepresentable {
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         context.coordinator.webView = webView
+        // Apply zoom without forcing a document reload.
+        let clamped = CGFloat(ZoomLogic.clamp(zoom))
+        if abs(webView.pageZoom - clamped) > 0.000_1 {
+            webView.pageZoom = clamped
+        }
         let fingerprint = "\(theme.id)-\(title.hashValue)-\(markdown.hashValue)"
         guard context.coordinator.lastFingerprint != fingerprint else { return }
         context.coordinator.lastFingerprint = fingerprint

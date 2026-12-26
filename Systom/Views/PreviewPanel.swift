@@ -199,22 +199,31 @@ struct PreviewPanel: View {
                 description: Text(errorText)
             )
         } else if let url, mediaKind == .image {
-            PreviewImageView(url: url)
+            PreviewImageView(url: url, zoom: preferences.previewZoom)
+                .background(ZoomPaneMarker(pane: .preview, isNativeMediaPreview: true))
         } else if let url, mediaKind == .pdf {
-            PreviewPDFView(url: url)
+            PreviewPDFView(url: url, zoom: preferences.previewZoom)
+                .background(ZoomPaneMarker(pane: .preview, isNativeMediaPreview: true))
         } else if let rawContent {
             if isMarkdown && showRenderedMarkdown && !isDirty {
-                MarkdownWebView(markdown: rawContent, title: title, theme: appTheme)
+                MarkdownWebView(
+                    markdown: rawContent,
+                    title: title,
+                    theme: appTheme,
+                    zoom: preferences.previewZoom
+                )
             } else {
                 let plain = displayContent ?? rawContent
+                let fontSize = ZoomLogic.PreviewTextMetrics.at(preferences.previewZoom).monoSize
                 PreviewTextView(
                     text: plain,
                     isMonospaced: true,
-                    attributed: highlightedContent(for: plain),
-                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")-\(isDirty)-\(canEditText)",
+                    attributed: highlightedContent(for: plain, fontSize: fontSize),
+                    revision: "\(appTheme.id)-\(appTheme.syntax.revisionToken)-\(activeFormatter?.id.uuidString ?? "plain")-\(activeFormatter?.syntax?.rawValue ?? "none")-\(isDirty)-\(canEditText)-\(preferences.previewZoom)",
                     isEditable: canEditText,
                     syntaxKind: activeFormatter?.syntax,
                     syntaxTheme: appTheme,
+                    zoom: preferences.previewZoom,
                     onTextChange: { newText in
                         displayContent = newText
                     }
@@ -234,9 +243,14 @@ struct PreviewPanel: View {
         load(newURL)
     }
 
-    private func highlightedContent(for text: String) -> NSAttributedString? {
+    private func highlightedContent(for text: String, fontSize: CGFloat) -> NSAttributedString? {
         guard let syntax = activeFormatter?.syntax else { return nil }
-        return PreviewSyntaxHighlighting.highlight(text, as: syntax, theme: appTheme)
+        return PreviewSyntaxHighlighting.highlight(
+            text,
+            as: syntax,
+            theme: appTheme,
+            fontSize: fontSize
+        )
     }
 
     private func formatDisplay() {

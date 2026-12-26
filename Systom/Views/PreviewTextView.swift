@@ -14,6 +14,8 @@ struct PreviewTextView: NSViewRepresentable {
     /// When set with `syntaxTheme`, live-edits recolor in place without wiping undo.
     var syntaxKind: PreviewFormatKind? = nil
     var syntaxTheme: AppTheme? = nil
+    /// Preview pane zoom scale (fonts = base × zoom).
+    var zoom: Double = ZoomLogic.default
     var onTextChange: ((String) -> Void)?
 
     func makeCoordinator() -> Coordinator {
@@ -67,23 +69,60 @@ struct PreviewTextView: NSViewRepresentable {
         configure(textView)
 
         let key = contentKey
+        let zoomChanged = abs((context.coordinator.lastZoom ?? zoom) - zoom) > 0.000_1
         // While the user is typing, don't reset contents from parent state.
-        // Live recolor happens in textDidChange instead.
+        // Live recolor happens in textDidChange instead — unless only zoom changed.
         if textView.window?.firstResponder == textView, isEditable {
+            if zoomChanged {
+                applyZoomInPlace(to: textView, coordinator: context.coordinator)
+                context.coordinator.lastZoom = zoom
+            }
             context.coordinator.lastRevision = key
             return
         }
-        guard context.coordinator.lastRevision != key else { return }
+        guard context.coordinator.lastRevision != key || zoomChanged else { return }
         context.coordinator.lastRevision = key
+        context.coordinator.lastZoom = zoom
         let selected = textView.selectedRanges
+        let visibleRect = textView.visibleRect
         apply(to: textView)
         if !selected.isEmpty {
             textView.selectedRanges = selected
         }
+        if zoomChanged {
+            textView.scrollToVisible(visibleRect)
+        }
+    }
+
+    /// Scale fonts without replacing the text storage (preserves the undo stack).
+    private func applyZoomInPlace(to textView: NSTextView, coordinator: Coordinator) {
+        guard let storage = textView.textStorage else { return }
+        let visibleRect = textView.visibleRect
+        if let kind = syntaxKind, let theme = syntaxTheme {
+            PreviewSyntaxHighlighting.recolor(
+                storage,
+                as: kind,
+                theme: theme,
+                fontSize: textMetrics.monoSize
+            )
+            textView.typingAttributes = baseTypingAttributes(from: storage)
+        } else {
+            let attrs = plainTypingAttributes
+            if storage.length > 0 {
+                storage.addAttributes(attrs, range: NSRange(location: 0, length: storage.length))
+            }
+            textView.typingAttributes = attrs
+        }
+        coordinator.fontSize = textMetrics.monoSize
+        textView.scrollToVisible(visibleRect)
     }
 
     private var contentKey: String {
-        "\(revision)|\(isEditable)|\(attributed?.length ?? -1)|\(text.hashValue)"
+        "\(revision)|\(isEditable)|\(attributed?.length ?? -1)|\(text.hashValue)|\(zoom)"
+    }
+
+    private var textMetrics: ZoomLogic.PreviewTextMetrics {
+        ZoomLogic.PreviewTextMetrics.at(zoom)
     }
 
     private var usesSyntaxHighlighting: Bool {
@@ -93,6 +132,7 @@ struct PreviewTextView: NSViewRepresentable {
     private func syncHighlightConfig(to coordinator: Coordinator) {
         coordinator.syntaxKind = syntaxKind
         coordinator.syntaxTheme = syntaxTheme
+        coordinator.fontSize = textMetrics.monoSize
     }
 
     private func configure(_ textView: NSTextView) {
@@ -119,18 +159,19 @@ struct PreviewTextView: NSViewRepresentable {
     }
 
     private func baseTypingAttributes(from attributed: NSAttributedString) -> [NSAttributedString.Key: Any] {
+        let metrics = textMetrics
         let font: NSFont
         let color: NSColor
         if attributed.length > 0 {
             font = (attributed.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
-                ?? .monospacedSystemFont(ofSize: 12, weight: .regular)
+                ?? .monospacedSystemFont(ofSize: metrics.monoSize, weight: .regular)
             color = (attributed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)
                 ?? syntaxTheme?.syntax.textColor
                 ?? .labelColor
         } else {
             font = isMonospaced
-                ? .monospacedSystemFont(ofSize: 12, weight: .regular)
-                : .systemFont(ofSize: 13)
+                ? .monospacedSystemFont(ofSize: metrics.monoSize, weight: .regular)
+                : .systemFont(ofSize: metrics.proportionalSize)
             color = syntaxTheme?.syntax.textColor ?? .labelColor
         }
         return [
@@ -140,9 +181,10 @@ struct PreviewTextView: NSViewRepresentable {
     }
 
     private var plainTypingAttributes: [NSAttributedString.Key: Any] {
+        let metrics = textMetrics
         let font: NSFont = isMonospaced
-            ? .monospacedSystemFont(ofSize: 12, weight: .regular)
-            : .systemFont(ofSize: 13)
+            ? .monospacedSystemFont(ofSize: metrics.monoSize, weight: .regular)
+            : .systemFont(ofSize: metrics.proportionalSize)
         return [
             .font: font,
             .foregroundColor: NSColor.labelColor,
@@ -152,9 +194,11 @@ struct PreviewTextView: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         weak var textView: NSTextView?
         var lastRevision: String?
+        var lastZoom: Double?
         var onTextChange: ((String) -> Void)?
         var syntaxKind: PreviewFormatKind?
         var syntaxTheme: AppTheme?
+        var fontSize: CGFloat = 12
 
         init(onTextChange: ((String) -> Void)?) {
             self.onTextChange = onTextChange
@@ -165,7 +209,7 @@ struct PreviewTextView: NSViewRepresentable {
             if let kind = syntaxKind,
                let theme = syntaxTheme,
                let storage = textView.textStorage {
-                PreviewSyntaxHighlighting.recolor(storage, as: kind, theme: theme)
+                PreviewSyntaxHighlighting.recolor(storage, as: kind, theme: theme, fontSize: fontSize)
             }
             onTextChange?(textView.string)
         }

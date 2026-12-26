@@ -376,10 +376,11 @@ private struct TreeNodeRow: View {
                 )
             }
         } label: {
+            let metrics = ZoomLogic.TreeMetrics.at(preferences.treeZoom)
             labelContent
                 .contentShape(Rectangle())
-                .padding(.vertical, 2)
-                .padding(.horizontal, 4)
+                .padding(.vertical, metrics.rowVerticalPadding)
+                .padding(.horizontal, metrics.rowHorizontalPadding)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
                         .fill(
@@ -444,21 +445,22 @@ private struct TreeNodeRow: View {
 
     @ViewBuilder
     private var labelContent: some View {
-        HStack(spacing: 6) {
+        let metrics = ZoomLogic.TreeMetrics.at(preferences.treeZoom)
+        HStack(spacing: metrics.labelSpacing) {
             Image(systemName: "folder.fill")
                 .foregroundStyle(.secondary)
-                .font(.system(size: 11))
+                .font(.system(size: metrics.iconSize))
                 .accessibilityHidden(true)
             if isRenaming {
                 TextField("", text: $renameText)
-                    .font(.system(size: 12))
+                    .font(.system(size: metrics.nameSize))
                     .textFieldStyle(.roundedBorder)
                     .focused($renameFieldFocused)
                     .onSubmit { commitRename(save: true) }
                     .onExitCommand { commitRename(save: false) }
             } else {
                 Text(name)
-                    .font(.system(size: 12))
+                    .font(.system(size: metrics.nameSize))
                     .foregroundStyle(isHidden ? .secondary : .primary)
                     .lineLimit(1)
                     .truncationMode(.middle)

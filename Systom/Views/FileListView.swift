@@ -85,10 +85,12 @@ struct FileListView: View {
                             }
                         }
                         .frame(minWidth: 320)
+                        .zoomPane(.list)
 
                         if preferences.showPreviewPanel {
                             PreviewPanel(url: previewURL)
                                 .frame(minWidth: 220, idealWidth: 320)
+                                .zoomPane(.preview)
                         }
                     }
                 }
@@ -326,6 +328,7 @@ struct FileListView: View {
             selection: $selection,
             sortColumn: preferences.sortColumn,
             sortAscending: preferences.sortAscending,
+            listZoom: preferences.listZoom,
             onActivate: { url in
                 navigation.openSelectionOrURL(url)
             },
@@ -342,6 +345,7 @@ struct FileListView: View {
         FileIconView(
             nodes: nodes,
             selection: $selection,
+            listZoom: preferences.listZoom,
             onActivate: { url in
                 navigation.openSelectionOrURL(url)
             },

@@ -155,6 +155,31 @@ struct SystomApp: App {
 
                 Divider()
 
+                // Zoom the active pane (Tree / List / Preview). Mutate preferences
+                // directly so multi-window tabs don't each apply the step once.
+                // "+" also matches ⌘= on US keyboards (same physical key).
+                Button("Zoom In") {
+                    ZoomActions.zoomIn()
+                }
+                .keyboardShortcut("+", modifiers: .command)
+
+                Button("Zoom Out") {
+                    ZoomActions.zoomOut()
+                }
+                .keyboardShortcut("-", modifiers: .command)
+
+                Button("Actual Size") {
+                    ZoomActions.resetCurrent()
+                }
+                .keyboardShortcut("0", modifiers: .command)
+
+                Button("Reset All Zoom") {
+                    ZoomActions.resetAll()
+                }
+                .keyboardShortcut("0", modifiers: [.command, .option])
+
+                Divider()
+
                 Picker("Appearance", selection: $preferences.appearanceMode) {
                     ForEach(AppearanceMode.allCases) { mode in
                         Text(mode.title).tag(mode)

@@ -91,6 +91,12 @@ App Sandbox is **disabled** so Systom.IO can browse the filesystem like a real F
 - Launcher commands may include `{path}`, replaced with the target folder path
 - AI harness presets (Claude Code in Terminal / VS Code) and Open With history live under **Settings → Open With**
 
+### Zoom
+- Per-pane zoom for **Tree**, **List / Icons**, and **Preview** (persisted)
+- Zoom In (⌘= / ⌘+), Zoom Out (⌘-), Actual Size (⌘0), Reset All Zoom (⌘⌥0)
+- Trackpad pinch and ⌘-scroll zoom the pane under the pointer
+- Image / PDF previews keep native pinch; keyboard and ⌘-scroll drive their scale
+
 ### Appearance & updates
 - Appearance: System / Light / Dark
 - **Check for Updates…** (app menu): checks GitHub Releases on launch and about every 3 hours; Download opens the latest DMG

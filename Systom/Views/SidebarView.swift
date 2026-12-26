@@ -12,6 +12,10 @@ struct SidebarView: View {
     @State private var dropTarget: URL?
     @State private var pinningFavorites = false
 
+    private var treeMetrics: ZoomLogic.TreeMetrics {
+        ZoomLogic.TreeMetrics.at(preferences.treeZoom)
+    }
+
     var body: some View {
         List {
             Section {
@@ -22,6 +26,7 @@ struct SidebarView: View {
             } header: {
                 HStack {
                     Text("Favorites")
+                        .font(.system(size: treeMetrics.sectionHeaderSize, weight: .semibold))
                     Spacer()
                     Button {
                         favoritesStore.add(navigation.currentURL)
@@ -33,7 +38,7 @@ struct SidebarView: View {
                 }
             } footer: {
                 Text("Drop a folder on this header area’s + or use Add to Favorites. Drop onto a row to move files.")
-                    .font(.caption2)
+                    .font(.system(size: treeMetrics.captionSize))
                     .foregroundStyle(.tertiary)
             }
 
@@ -45,6 +50,7 @@ struct SidebarView: View {
                 } header: {
                     HStack {
                         Text("Locations")
+                            .font(.system(size: treeMetrics.sectionHeaderSize, weight: .semibold))
                         Spacer()
                         if !locationsStore.hiddenLocationPaths.isEmpty {
                             Menu {
@@ -53,7 +59,7 @@ struct SidebarView: View {
                                 }
                             } label: {
                                 Image(systemName: "eye.slash")
-                                    .font(.caption)
+                                    .font(.system(size: treeMetrics.captionSize))
                             }
                             .menuStyle(.borderlessButton)
                             .help("Show hidden Locations")
@@ -63,6 +69,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.font, .system(size: treeMetrics.nameSize))
         .contextMenu {
             Button("Add Current Folder to Favorites") {
                 favoritesStore.add(navigation.currentURL)
@@ -159,7 +166,7 @@ struct SidebarView: View {
                     locationsStore.eject(item.url)
                 } label: {
                     Image(systemName: "eject")
-                        .font(.caption)
+                        .font(.system(size: treeMetrics.captionSize))
                 }
                 .buttonStyle(.borderless)
                 .help("Eject")
