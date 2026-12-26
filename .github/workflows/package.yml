@@ -1,82 +1,23 @@
-name: Package DMG
-
+name: Package
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
 
-concurrency:
-  group: package-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-permissions:
-  contents: read
-
 jobs:
-  dmg:
-    name: dmg
-    runs-on: macos-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Select Xcode
-        run: |
-          echo "Available Xcodes:"
-          ls /Applications | grep -i Xcode || true
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-          xcodebuild -version
-          swift --version
-
-      - name: Check
-        run: ./scripts/check.sh
-
-      - name: Import Developer ID certificate
-        env:
-          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
-        run: ./scripts/import-apple-cert.sh
-
-      - name: Package DMG
-        env:
-          # DEVELOPER_ID_APPLICATION comes from import step via GITHUB_ENV when cert secrets are set.
-          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          # Ad-hoc releases are fine without Apple membership. Sign/notarize only when secrets exist.
-          RELEASE_REQUIRE_SIGNING: '0'
-          NOTARIZE: ${{ secrets.APPLE_CERTIFICATE_BASE64 != '' && secrets.APPLE_API_KEY_ID != '' && startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
-        run: ./scripts/package-dmg.sh
-
-      - name: Upload DMG artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: Systom-dmg
-          path: dist/*.dmg
-          if-no-files-found: error
-
-  release:
-    name: release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [dmg]
-    runs-on: ubuntu-latest
+  package:
+    uses: Shift2Labs/.github/.github/workflows/swift-app-package.yml@main
+    with:
+      app_name: Systom.IO
+      require_signing: false
+    secrets:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+      APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+      APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
     permissions:
       contents: write
-    steps:
-      - name: Download DMG artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: Systom-dmg
-          path: dist
-
-      - name: Attach DMG to GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: dist/*.dmg
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      id-token: write
+      attestations: write
