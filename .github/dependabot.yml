@@ -8,13 +8,3 @@ updates:
     labels:
       - dependencies
       - github-actions
-
-  # Ready when a Package.swift / SPM manifest is added.
-  - package-ecosystem: swift
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - swift
